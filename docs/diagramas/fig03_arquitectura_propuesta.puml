@@ -1,0 +1,68 @@
+@startuml
+!include estilo.iuml
+title Arquitectura de referencia propuesta basada en microservicios
+top to bottom direction
+
+package "Canales de consumo" {
+  component "Aplicación web" as CW
+  component "App móvil" as CM
+  component "Sistemas de socios" as CS
+}
+
+package "Capa de integración y gestión de APIs" {
+  component "API Gateway\n(enrutamiento, auth, rate limiting,\ncorrelation-id, métricas)" as GW
+  component "Portal / catálogo de APIs\n(contratos OpenAPI 3.1)" as PORTAL
+  component "Proveedor de identidad\n(OAuth 2.0 / OIDC)" as IDP
+}
+
+package "Capa de servicios (contextos delimitados - DDD)" {
+  component "MS Clientes" as MSC
+  component "MS Pedidos" as MSP
+  component "MS Facturación" as MSF
+  component "MS Notificaciones" as MSN
+  component "Adaptador legado\n(anticorrupción / strangler fig)" as ACL
+}
+queue "Bus de eventos\n(publicación/suscripción)" as BUS
+
+package "Capa de datos (base de datos por servicio)" {
+  database "BD Clientes" as DBC
+  database "BD Pedidos" as DBP
+  database "BD Facturación" as DBF
+}
+component "Sistema legado\n(ERP existente)" as LEG
+
+package "Plataforma y operación" {
+  component "Contenedores +\norquestación" as ORQ
+  component "Pipeline CI/CD +\nregistro de imágenes" as CICD
+  component "Gestión de secretos" as SEC
+}
+package "Observabilidad" {
+  component "Métricas\n(Prometheus)" as PROM
+  component "Tableros\n(Grafana)" as GRAF
+  component "Logs y trazas\n(OpenTelemetry)" as OTEL
+}
+
+CW --> GW : HTTPS/REST
+CM --> GW : HTTPS/REST
+CS --> GW : HTTPS/REST
+GW ..> IDP : valida tokens
+GW ..> PORTAL : publica contratos
+GW --> MSC
+GW --> MSP
+GW --> MSF
+MSP --> GW : consulta clientes\n(REST síncrono)
+MSP --> BUS : PedidoCreado
+BUS --> MSF : consume
+BUS --> MSN : consume
+MSC --> DBC
+MSP --> DBP
+MSF --> DBF
+MSF --> ACL
+ACL --> LEG
+CICD ..> ORQ : despliega
+SEC ..> ORQ
+ORQ ..> PROM : expone /metrics
+GW ..> PROM
+PROM --> GRAF
+ORQ ..> OTEL
+@enduml

@@ -1,0 +1,31 @@
+skinparam dpi 170
+skinparam defaultFontName "DejaVu Sans"
+skinparam defaultFontSize 11
+skinparam shadowing false
+skinparam roundCorner 6
+skinparam ArrowColor #333333
+skinparam componentStyle uml2
+skinparam rectangle {
+  BorderColor #1F4E79
+  BackgroundColor #FFFFFF
+}
+skinparam component {
+  BorderColor #1F4E79
+  BackgroundColor #EAF1F8
+}
+skinparam database {
+  BorderColor #1F4E79
+  BackgroundColor #F5F5F5
+}
+skinparam package {
+  BorderColor #555555
+  BackgroundColor #FAFAFA
+}
+skinparam node {
+  BorderColor #1F4E79
+  BackgroundColor #F7FAFC
+}
+skinparam note {
+  BorderColor #999999
+  BackgroundColor #FFFDE7
+}

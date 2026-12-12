@@ -1,0 +1,32 @@
+@startuml
+!include estilo.iuml
+title Secuencia del despliegue blue-green con rollback automático
+participant "Job despliegue\n(GitHub Actions)" as J
+participant "blue_green.sh\n(VM)" as S
+participant "GHCR" as R
+participant "Contenedor\ncolor inactivo" as N
+participant "Kong\n(Admin API)" as K
+participant "Contenedor\ncolor activo" as A
+
+J -> S : ssh: blue_green.sh <servicio> <SHA>
+S -> R : docker pull <servicio>:<SHA>
+S -> N : docker compose up -d
+loop hasta 60 s
+  S -> N : estado healthcheck
+end
+alt no saludable
+  S -> N : stop
+  S --> J : exit 1 (tráfico intacto)
+else saludable
+  S -> K : POST /config (target = color nuevo)
+  S -> K : smoke test vía gateway
+  alt smoke OK
+    S -> A : stop (imagen conservada)
+    S --> J : exit 0 + registro "exito"
+  else smoke fallido
+    S -> K : POST /config (configuración anterior)
+    S -> N : stop
+    S --> J : exit 1 + registro "rollback"
+  end
+end
+@enduml

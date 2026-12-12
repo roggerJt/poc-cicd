@@ -1,0 +1,16 @@
+# Secretos y estado del servidor
+deploy/.env
+deploy/state/
+gateway/kong.yml
+gateway/kong.yml.new
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+.coverage
+coverage.xml
+junit.xml
+.venv/
+# Resultados generados
+data/figuras/
+data/resumen_indicadores.csv

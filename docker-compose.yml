@@ -1,0 +1,111 @@
+# Entorno de ejecución de la prueba de concepto (un único host con Docker Engine).
+# Las imágenes de cada color se inyectan desde deploy/state/images.env, archivo
+# generado por deploy/blue_green.sh.
+name: poc-cicd
+
+x-clientes: &clientes
+  restart: unless-stopped
+  environment: &clientes-env
+    CLIENTES_DB_PATH: /data/clientes.db
+  volumes:
+    - clientes-data:/data
+  networks: [backend]
+
+x-pedidos: &pedidos
+  restart: unless-stopped
+  environment: &pedidos-env
+    PEDIDOS_DB_PATH: /data/pedidos.db
+    CLIENTES_URL: http://kong:8000/api/v1/clientes
+    CLIENTES_API_KEY: ${PEDIDOS_INTERNAL_KEY:?definir en deploy/.env}
+  volumes:
+    - pedidos-data:/data
+  networks: [backend]
+
+services:
+  kong:
+    image: kong:3.7
+    restart: unless-stopped
+    environment:
+      KONG_DATABASE: "off"
+      KONG_DECLARATIVE_CONFIG: /kong/kong.yml
+      KONG_PROXY_LISTEN: 0.0.0.0:8000
+      KONG_ADMIN_LISTEN: 0.0.0.0:8001
+      KONG_STATUS_LISTEN: 0.0.0.0:8100
+      KONG_PROXY_ACCESS_LOG: /dev/stdout
+      KONG_PROXY_ERROR_LOG: /dev/stderr
+    volumes:
+      - ./gateway/kong.yml:/kong/kong.yml:ro
+    ports:
+      - "8000:8000"             # tráfico de consumidores (publicar tras TLS/proxy en producción)
+      - "127.0.0.1:8001:8001"   # Admin API: solo accesible desde el propio host
+    healthcheck:
+      test: ["CMD", "kong", "health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks: [backend]
+
+  clientes-blue:
+    <<: *clientes
+    image: ${CLIENTES_BLUE_IMAGE:-poc/clientes:local}
+    environment:
+      <<: *clientes-env
+      APP_COLOR: blue
+      APP_VERSION: ${CLIENTES_BLUE_VERSION:-local}
+
+  clientes-green:
+    <<: *clientes
+    image: ${CLIENTES_GREEN_IMAGE:-poc/clientes:local}
+    environment:
+      <<: *clientes-env
+      APP_COLOR: green
+      APP_VERSION: ${CLIENTES_GREEN_VERSION:-local}
+
+  pedidos-blue:
+    <<: *pedidos
+    image: ${PEDIDOS_BLUE_IMAGE:-poc/pedidos:local}
+    environment:
+      <<: *pedidos-env
+      APP_COLOR: blue
+      APP_VERSION: ${PEDIDOS_BLUE_VERSION:-local}
+
+  pedidos-green:
+    <<: *pedidos
+    image: ${PEDIDOS_GREEN_IMAGE:-poc/pedidos:local}
+    environment:
+      <<: *pedidos-env
+      APP_COLOR: green
+      APP_VERSION: ${PEDIDOS_GREEN_VERSION:-local}
+
+  prometheus:
+    image: prom/prometheus:v2.54.1
+    restart: unless-stopped
+    volumes:
+      - ./observability/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus-data:/prometheus
+    ports:
+      - "127.0.0.1:9090:9090"
+    networks: [backend]
+
+  grafana:
+    image: grafana/grafana:11.2.0
+    restart: unless-stopped
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-admin}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+    volumes:
+      - ./observability/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./observability/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana-data:/var/lib/grafana
+    ports:
+      - "127.0.0.1:3000:3000"   # acceder mediante túnel SSH: ssh -L 3000:localhost:3000 usuario@host
+    networks: [backend]
+
+volumes:
+  clientes-data:
+  pedidos-data:
+  prometheus-data:
+  grafana-data:
+
+networks:
+  backend:

@@ -1,0 +1,33 @@
+@startuml
+!include estilo.iuml
+title Arquitectura de integración tradicional (punto a punto)
+
+actor "Usuarios\ninternos" as U
+actor "Clientes /\nsocios" as C
+
+rectangle "Aplicaciones aisladas" {
+  component "Portal web\n<<supuesto>>" as WEB
+  component "ERP / sistema\nadministrativo\n<<supuesto>>" as ERP
+  component "CRM / gestión\nde clientes\n<<supuesto>>" as CRM
+  component "Facturación\n<<supuesto>>" as FAC
+  component "Hojas de cálculo\ny archivos planos\n<<documentado>>" as XLS #FFF3E0
+}
+database "BD compartida\n<<supuesto>>" as BD
+
+U --> XLS : carga y conciliación\nmanual <<documentado>>
+C --> WEB
+WEB --> ERP : integración ad hoc\n<<documentado>>
+WEB --> CRM : integración ad hoc
+ERP --> FAC : archivo batch / FTP\n<<supuesto>>
+CRM --> ERP : script nocturno\n<<supuesto>>
+FAC --> XLS : exportación manual\n<<documentado>>
+ERP --> BD
+CRM --> BD : acceso directo a\ntablas de otro sistema
+
+rectangle "Operación TI <<documentado>>\n- Despliegues manuales sin pipeline\n- Sin catálogo ni gobierno de APIs\n- Monitoreo reactivo, baja trazabilidad" as OPS #FFF3E0
+note bottom of BD
+  <<documentado>>: problema descrito en el diagnóstico (cap. 2 y 7.1).
+  <<supuesto>>: sistema ilustrativo; debe reemplazarse por el inventario
+  real de la organización cuando esté disponible.
+end note
+@enduml

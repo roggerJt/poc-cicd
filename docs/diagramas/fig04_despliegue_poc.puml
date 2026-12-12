@@ -1,0 +1,51 @@
+@startuml
+!include estilo.iuml
+title Vista de despliegue de la prueba de concepto (UML)
+
+actor "Desarrollador" as DEV
+actor "Consumidor\nde la API" as CON
+
+node "GitHub (SaaS)" as GH {
+  artifact "Repositorio Git\n(rama main protegida)" as REPO
+  node "GitHub Actions\n(runner ubuntu-24.04)" as GHA {
+    component "Workflow ci-cd.yml" as WF
+  }
+  database "GHCR\n(imágenes etiquetadas\ncon SHA)" as GHCR
+  component "Environment\n'produccion'\n(aprobación + secretos)" as ENV
+}
+
+node "Microsoft Azure - East US 2" as AZ {
+  node "VM vm-poc-cicd\nStandard_B2ls_v2 · Ubuntu 24.04" as VM {
+    node "Docker Engine + Compose" as DK {
+      component "Kong 3.7\n(DB-less) :8000" as KONG
+      component "clientes-blue / clientes-green" as CLI
+      component "pedidos-blue / pedidos-green" as PED
+      database "volumen\nclientes-data" as V1
+      database "volumen\npedidos-data" as V2
+      component "Prometheus :9090\n(solo localhost)" as PR
+      component "Grafana :3000\n(solo localhost)" as GR
+    }
+    artifact "deploy/blue_green.sh" as BG
+  }
+  component "NSG: 22 (IP propia), 8000" as NSG
+}
+
+DEV --> REPO : git push / PR
+REPO --> WF : dispara
+WF --> GHCR : docker push
+WF --> ENV
+ENV --> BG : SSH (llave dedicada)
+BG --> GHCR : docker pull
+BG ..> KONG : POST /config\n(Admin API local)
+CON --> NSG : HTTP :8000
+NSG --> KONG
+KONG --> CLI
+KONG --> PED
+PED --> KONG : apikey interna
+CLI --> V1
+PED --> V2
+PR --> KONG : scrape
+PR --> CLI : scrape
+PR --> PED : scrape
+GR --> PR
+@enduml

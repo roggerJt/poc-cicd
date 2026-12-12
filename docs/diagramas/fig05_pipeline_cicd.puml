@@ -1,0 +1,46 @@
+@startuml
+!include estilo.iuml
+title Diseño del pipeline CI/CD (workflow ci-cd.yml)
+|Desarrollador|
+start
+:Commit / pull request\nhacia main;
+|GitHub Actions - CI|
+  :**Calidad** (por servicio)\nruff: estilo y análisis estático;
+  :pytest: pruebas unitarias y de contrato;
+  if (¿Cobertura >= 80 %?) then (sí)
+  else (no)
+    #FFCDD2:Pipeline detenido\n(quality gate);
+    stop
+  endif
+  :bandit (SAST) + pip-audit (SCA);
+fork
+  :**Construcción**\ndocker build (Buildx + caché);
+  :Trivy: escaneo de la imagen\n(CRITICAL/HIGH = falla);
+  if (¿Rama main?) then (sí)
+    :docker push a GHCR\n(etiqueta = SHA);
+  else (PR)
+  endif
+fork again
+  :**Integración**\nDocker Compose efímero\n(Kong + servicios);
+  :Smoke test extremo a extremo\na través del gateway;
+  :DAST: OWASP ZAP baseline;
+end fork
+if (¿Push a main?) then (sí)
+  |GitHub Actions - CD|
+  :Environment "produccion"\n(aprobación opcional, secretos);
+  |Servidor Azure|
+  :blue_green.sh clientes <SHA>;
+  :blue_green.sh pedidos <SHA>;
+  if (¿Healthcheck y smoke OK?) then (sí)
+    :Conmutar tráfico en Kong\ny detener color anterior;
+  else (no)
+    #FFE0B2:Rollback automático\n(configuración previa de Kong);
+  endif
+  :Registro en despliegues.csv;
+  |Observabilidad|
+  :Prometheus / Grafana:\nmétricas por versión y color;
+  :scripts/metricas_dora.py:\nindicadores de entrega;
+else (no)
+endif
+stop
+@enduml

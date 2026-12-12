@@ -1,0 +1,92 @@
+# Configuración declarativa de Kong (modo DB-less).
+# Plantilla: deploy/render_kong.sh sustituye __CLIENTES_ACTIVE__, __PEDIDOS_ACTIVE__,
+# __DEMO_API_KEY__ y __PEDIDOS_INTERNAL_KEY__. El archivo generado (gateway/kong.yml)
+# NO se versiona porque contiene credenciales.
+_format_version: "3.0"
+
+services:
+  - name: clientes
+    host: clientes-upstream
+    port: 8000
+    protocol: http
+    connect_timeout: 2000
+    read_timeout: 5000
+    routes:
+      - name: clientes-v1
+        paths: ["/api/v1/clientes"]
+        strip_path: false
+    plugins:
+      - name: key-auth
+        config:
+          key_names: ["apikey"]
+          hide_credentials: true
+      - name: rate-limiting
+        config:
+          minute: 120
+          policy: local
+          limit_by: consumer
+
+  - name: pedidos
+    host: pedidos-upstream
+    port: 8000
+    protocol: http
+    connect_timeout: 2000
+    read_timeout: 5000
+    routes:
+      - name: pedidos-v1
+        paths: ["/api/v1/pedidos"]
+        strip_path: false
+    plugins:
+      - name: key-auth
+        config:
+          key_names: ["apikey"]
+          hide_credentials: true
+      - name: rate-limiting
+        config:
+          minute: 60
+          policy: local
+          limit_by: consumer
+
+upstreams:
+  - name: clientes-upstream
+    healthchecks:
+      active:
+        http_path: /health
+        healthy: { interval: 5, successes: 1 }
+        unhealthy: { interval: 5, http_failures: 2, tcp_failures: 2, timeouts: 2 }
+    targets:
+      - target: clientes-__CLIENTES_ACTIVE__:8000
+        weight: 100
+  - name: pedidos-upstream
+    healthchecks:
+      active:
+        http_path: /health
+        healthy: { interval: 5, successes: 1 }
+        unhealthy: { interval: 5, http_failures: 2, tcp_failures: 2, timeouts: 2 }
+    targets:
+      - target: pedidos-__PEDIDOS_ACTIVE__:8000
+        weight: 100
+
+consumers:
+  - username: app-demo
+    keyauth_credentials:
+      - key: __DEMO_API_KEY__
+  - username: svc-pedidos
+    keyauth_credentials:
+      - key: __PEDIDOS_INTERNAL_KEY__
+
+plugins:
+  - name: correlation-id
+    config:
+      header_name: X-Correlation-ID
+      generator: uuid
+      echo_downstream: true
+  - name: request-size-limiting
+    config:
+      allowed_payload_size: 1
+  - name: prometheus
+    config:
+      status_code_metrics: true
+      latency_metrics: true
+      bandwidth_metrics: true
+      upstream_health_metrics: true

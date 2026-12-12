@@ -1,0 +1,9 @@
+# Sobrescritura usada en el job de integración de GitHub Actions:
+# construye las imágenes desde el código del commit en lugar de descargarlas.
+services:
+  clientes-blue:
+    build: ./services/clientes
+    image: poc/clientes:ci
+  pedidos-blue:
+    build: ./services/pedidos
+    image: poc/pedidos:ci

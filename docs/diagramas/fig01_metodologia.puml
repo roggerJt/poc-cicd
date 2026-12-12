@@ -1,0 +1,33 @@
+@startuml
+!include estilo.iuml
+title Proceso metodológico del proyecto aplicado (Design Science Research)
+start
+partition "Fase 1. Identificación del problema (OE1)" {
+  :Revisión documental sistemática\n(bases académicas, 2017-2025);
+  :Caracterización del modelo de integración\ntradicional y análisis de brechas;
+}
+partition "Fase 2. Definición de objetivos de la solución" {
+  :Requisitos de interoperabilidad, seguridad,\nautomatización y medición (indicadores DORA);
+}
+partition "Fase 3. Diseño y desarrollo del artefacto (OE2, OE3)" {
+  :Arquitectura de referencia basada en\nmicroservicios + estrategia de API Management;
+  :Diseño del pipeline CI/CD;
+  :Implementación de la prueba de concepto\n(microservicios, API Gateway, pipeline, nube);
+}
+partition "Fase 4. Demostración" {
+  :Ejecución del pipeline y despliegues\nblue-green en Azure;
+}
+partition "Fase 5. Evaluación" {
+  :Medición línea base (despliegue manual)\nvs. modelo propuesto (pipeline);
+  :Informe de validación;
+  if (¿Se cumplen los criterios?) then (sí)
+  else (no)
+    :Ajuste del artefacto;
+    note right: Iteración de diseño
+  endif
+}
+partition "Fase 6. Comunicación" {
+  :Documento de grado y sustentación;
+}
+stop
+@enduml
