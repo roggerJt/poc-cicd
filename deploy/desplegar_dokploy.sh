@@ -19,10 +19,17 @@ ESPERA_S=${ESPERA_S:-300}
 VERIFICAR=(python3 "$(dirname "$0")/../tests/smoke/produccion.py" "$APP_URL")
 
 # Las API de un color recién creado pueden tardar unos segundos más que /_version.
+# Solo se reintentan los fallos transitorios (salida 75: 404, 429, 5xx o red);
+# un fallo definitivo (p. ej. 403 o 422) se informa de inmediato.
 verificar() {
-  local intento
+  local intento estado
   for intento in 1 2 3 4 5 6; do
     "${VERIFICAR[@]}" "$@" && return 0
+    estado=$?
+    if ((estado != 75)); then
+      log 'Fallo definitivo de la verificación'
+      return 1
+    fi
     log "Verificación no superada (intento $intento/6)"
     sleep 5
   done

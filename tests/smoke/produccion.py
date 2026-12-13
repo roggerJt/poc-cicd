@@ -14,11 +14,14 @@ from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
 TIEMPO = 10
+# Código de salida para fallos transitorios (EX_TEMPFAIL): el despliegue reintenta solo estos.
+TRANSITORIO = 75
+ESTADOS_TRANSITORIOS = {404, 429, 502, 503, 504}
 
 
-def fallar(mensaje):
-    print(f"VERIFICACION FALLIDA: {mensaje}", file=sys.stderr)
-    raise SystemExit(1)
+def fallar(mensaje, transitorio=False):
+    print(f"VERIFICACION FALLIDA{' (transitoria)' if transitorio else ''}: {mensaje}", file=sys.stderr)
+    raise SystemExit(TRANSITORIO if transitorio else 1)
 
 
 def pedir(base, metodo, ruta, estado, cuerpo=None):
@@ -32,9 +35,9 @@ def pedir(base, metodo, ruta, estado, cuerpo=None):
     except HTTPError as exc:
         codigo, raw = exc.code, exc.read()
     except (URLError, OSError) as exc:
-        fallar(f"{metodo} {ruta}: {exc}")
+        fallar(f"{metodo} {ruta}: {exc}", transitorio=True)
     if codigo != estado:
-        fallar(f"{metodo} {ruta}: se esperaba {estado} y llegó {codigo}")
+        fallar(f"{metodo} {ruta}: se esperaba {estado} y llegó {codigo}", transitorio=codigo in ESTADOS_TRANSITORIOS)
     print(f"{metodo} {ruta} -> {codigo}")
     if ruta.startswith(("/api/", "/_candidato/api/")):
         try:
