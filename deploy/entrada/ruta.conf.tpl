@@ -19,7 +19,6 @@ server {
     }
 
     location / {
-        limit_except GET HEAD { deny all; }
         set $destino web-@ACTIVO@;
         proxy_pass http://$destino:8080;
     }
