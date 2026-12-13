@@ -6,8 +6,8 @@ insertan como figuras numeradas (formato APA 7: número, título en cursiva y no
 
 ## Producción del 13 de diciembre de 2026
 
-El pipeline completo se ejecutó en GitHub Actions y desplegó en Dokploy cinco veces, entre ellas
-un ensayo de reversión. El detalle de las ejecuciones y la ventana de conmutación medida está en
+El pipeline completo se ejecutó en GitHub Actions y desplegó en Dokploy seis veces, entre ellas
+un ensayo de reversión y un despliegue retenido hasta la aprobación del entorno. El detalle de las ejecuciones y la ventana de conmutación medida está en
 [Despliegue en Dokploy](DESPLIEGUE_DOKPLOY.md). Las capturas y el informe final se entregan
 aparte. Tipos de evidencia:
 
@@ -24,7 +24,7 @@ aparte. Tipos de evidencia:
 | E5 | Cumple | Reconstruida | Trivy sin hallazgos en las cuatro imágenes. |
 | E6 | Cumple | Reconstruida | Paquetes públicos en GHCR con etiqueta por SHA y etiquetas `blue`, `green`, `activo` y `anterior`. |
 | E7 | Cumple | Reconstruida + artefacto | Integración aprobada; ZAP: 0 altas, 1 media, 4 bajas, 3 informativas. |
-| E8 | Cumple | Reconstruida | Registro del job de despliegue y aprobación del entorno `produccion` (revisor obligatorio, rama `main`), configurada tras los primeros despliegues del 13-12. |
+| E8 | Cumple | Reconstruida | Registro del job de despliegue y aprobación del entorno `produccion` (revisor obligatorio, rama `main`), configurada tras los primeros despliegues del 13-12. La ejecución 49058876704 esperó y se aprobó a las 02:59:34 UTC. |
 | E9 | Cumple | Reconstruida | PR #4, ejecución 49055260284: `assert 404 == 422` detuvo el pipeline; integración, construcción y despliegue omitidos. PR cerrado sin fusionar. |
 | E10 | Cumple | Reconstruida + real | Ejecución 49056216198: la verificación pública falló (403) y la ruta volvió a `green e491aff` en 12 s. |
 | E11 | Cumple con adaptación | Real | Panel de Dokploy en un servidor AWS EC2 compartido, en lugar de Azure. Datos de la organización ocultos. |
@@ -33,7 +33,7 @@ aparte. Tipos de evidencia:
 | E14 | Cumple | Real | Tablero de Grafana con las conmutaciones del 13-12. |
 | E15 | Cumple | Real | Prometheus: 4 de 4 objetivos activos, etiquetados por color. |
 | E16 | Cumple | Reconstruida | Historial de despliegues del entorno `produccion`. |
-| E17 | Parcial | Real + simulación | 5 despliegues reales medidos con `scripts/metricas_dora.py`. La línea base manual y la serie completa de la Tabla 9 se ilustran con datos simulados y siguen pendientes de medición. |
+| E17 | Parcial | Real + simulación | 6 despliegues reales (5 exitosos y el ensayo E10) medidos con `scripts/metricas_dora.py`. La línea base manual y la serie completa de la Tabla 9 se ilustran con datos simulados y siguen pendientes de medición. |
 | E18 | Ilustrada | Simulación | Sin acceso a la facturación del servidor compartido: estimación con precios públicos de AWS. |
 
 ## Verificación del 12 de diciembre de 2026
