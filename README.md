@@ -31,7 +31,7 @@ No exponga los servicios en Internet: no autentican usuarios. Use únicamente da
 | Web | HTML, JavaScript, Tailwind CSS y Nginx. Reenvía las consultas a las API del mismo origen. | `web/` |
 | [Clientes](http://127.0.0.1:8101/docs) | FastAPI y SQLite propia. El correo no se puede repetir. | `services/clientes` |
 | [Pedidos](http://127.0.0.1:8102/docs) | FastAPI y SQLite propia. Consulta directamente a Clientes antes de guardar. | `services/pedidos` |
-| Integración y entrega | GitHub Actions, imágenes en GHCR y conmutación blue-green opcional por SSH. | `.github/workflows/ci-cd.yml`, `deploy/publicar.sh` |
+| Integración y entrega | GitHub Actions, imágenes en GHCR y despliegue blue-green en Dokploy con reversión automática. | `.github/workflows/ci-cd.yml`, `deploy/` |
 | Indicadores | Extracción de ejecuciones y comparación con el proceso manual. | `scripts/` |
 
 ## Monitorización local opcional
@@ -68,5 +68,13 @@ docker compose -p poc-cicd-validacion -f docker-compose.local.yml -f docker-comp
 Esta variante no monta las bases locales. El puerto 18100 se reserva para pruebas con datos desechables.
 El archivo `docker-compose.yml` y los scripts originales con Kong se conservan como referencia histórica.
 No ejecute `docker compose up` sin indicar el archivo.
+
+## Producción en Dokploy
+
+Cada fusión a `main` que supera calidad, integración y escaneo despliega en un servidor
+administrado con Dokploy. El job conmuta entre `blue` y `green` y verifica la ruta pública.
+Si falla, restaura la versión anterior. La URL pública se guarda en la variable `APP_URL`
+del repositorio (`gh variable get APP_URL`). Detalles, mediciones y configuración en
+[Despliegue en Dokploy](docs/DESPLIEGUE_DOKPLOY.md).
 
 Consulte la [guía de implementación](docs/GUIA_IMPLEMENTACION.md) y el [inventario de evidencias](docs/EVIDENCIAS.md).

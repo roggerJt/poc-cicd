@@ -26,9 +26,44 @@ El script [deploy/desplegar_dokploy.sh](../deploy/desplegar_dokploy.sh):
 6. Verifica la ruta pública de extremo a extremo con [tests/smoke/produccion.py](../tests/smoke/produccion.py), incluida el alta de un cliente y un pedido sintéticos.
 7. Si el paso 6 falla, restaura `entrada:anterior`, vuelve a desplegar y confirma en `/_version` que responde el color y el SHA previos. El job termina en error para dejar constancia.
 
+Las verificaciones de los pasos 4 y 6 reintentan hasta seis veces, cada 5 s, solo los fallos
+transitorios: 404, 429, 5xx o errores de red (salida 75 de `produccion.py`). Aparecen mientras
+arrancan las API del color nuevo o Traefik registra la entrada recreada. Un fallo definitivo,
+como 403 o 422, pasa de inmediato al paso 7.
+
 El color anterior sigue en ejecución después de conmutar; por eso la reversión no reconstruye
 ni descarga imágenes nuevas. La reversión recupera la ruta, no las escrituras ni el esquema
-de las bases, que son compartidas por ambos colores.
+de las bases, que son compartidas por ambos colores. Cada verificación pública deja en
+producción un cliente y un pedido sintéticos con el prefijo «Verificación».
+
+## Ventana sin servicio al conmutar
+
+Dokploy recrea el contenedor `entrada` en cada conmutación, y Traefik solo lo enruta cuando
+está sano. Mientras tanto responde 404 o 502. Con un generador de consultas GET continuo se
+midió esa ventana:
+
+| Conmutación (13-12-2026, UTC) | Muestreo | Solicitudes fallidas | Ventana estimada |
+|---|---|---|---|
+| 02:22, blue → green, comprobación de salud cada 5 s | cada 2 s | 3 (404) | 5–9 s |
+| 02:38, green → blue, `--start-interval=1s` | cada 1 s | 1 (404) | ≤ 2,5 s |
+| 02:43, blue → green, `--start-interval=1s` | cada 1 s | 2 (502 y 404) | ≤ 2,5 s |
+
+La comprobación de salud de `entrada` se repite cada segundo durante el arranque. Para
+eliminar la ventana habría que mantener dos réplicas de `entrada` o recargar su configuración
+sin recrear el contenedor. Queda como mejora fuera del alcance de la prueba de concepto.
+
+## Despliegues registrados el 13 de diciembre de 2026
+
+| Ejecución | Commit | Resultado | Color | Job de despliegue | Observación |
+|---|---|---|---|---|---|
+| 49054771191 | `69c4a3d` | Éxito | blue (primero) | 88 s | Sin color anterior. |
+| 49055621843 | `e491aff` | Éxito | blue → green | 58 s | Conmutación en 13 s. |
+| 49056216198 | `7e17685` | Fallo (ensayo E10) | green → blue → green | 90 s | La verificación pública recibió 403 en el alta; ruta restaurada en 12 s. |
+| 49057066201 | `66b1d08` | Éxito | green → blue | 57 s | Conmutación en 13 s. |
+| 49057495674 | `f4042af` | Éxito | blue → green | 53 s | Conmutación en 11 s. |
+
+Los tiempos de ciclo (inicio del workflow a fin del despliegue) fueron de 253 a 304 s. Se
+obtienen con `python scripts/metricas_dora.py --repo roggerJt/poc-cicd --desde 2026-12-13`.
 
 ## Configuración inicial (una sola vez)
 
@@ -37,6 +72,14 @@ de las bases, que son compartidas por ambos colores.
 3. Los paquetes `clientes`, `pedidos`, `web` y `entrada` de GHCR deben ser públicos para que el servidor los descargue sin credenciales. El código fuente sigue privado.
 
 El webhook solo permite volver a desplegar este servicio: no da acceso al panel ni a otros proyectos.
+
+Los cambios en `deploy/dokploy/` (compose, Prometheus o el tablero de Grafana) no viajan con
+las imágenes: se aplican con `configurar.py` y entran en vigor en el siguiente despliegue.
+Compose no recrea un contenedor cuando solo cambia el contenido de un config, así que
+`empaquetar.py` pone en `prometheus` y `grafana` la etiqueta `poc-cicd.configuracion` con una
+huella de todos los configs; al cambiar la huella, ambos servicios se recrean.
+Antes de aplicarlos conviene comparar el compose generado por `empaquetar.py` con el que
+devuelve `compose.one`.
 
 ## Consultas útiles
 

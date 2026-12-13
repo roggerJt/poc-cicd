@@ -4,6 +4,38 @@ Cada evidencia debe ser una captura o archivo **real** de la ejecución. En el d
 insertan como figuras numeradas (formato APA 7: número, título en cursiva y nota con la fuente
 "Captura propia, fecha").
 
+## Producción del 13 de diciembre de 2026
+
+El pipeline completo se ejecutó en GitHub Actions y desplegó en Dokploy cinco veces, entre ellas
+un ensayo de reversión. El detalle de las ejecuciones y la ventana de conmutación medida está en
+[Despliegue en Dokploy](DESPLIEGUE_DOKPLOY.md). Las capturas y el informe final se entregan
+aparte. Tipos de evidencia:
+
+- **Real:** captura del sistema en ejecución.
+- **Reconstruida:** vista generada con datos reales de la API de GitHub; no hay sesión de navegador.
+- **Simulación:** ilustración rotulada que no sustituye la medición.
+
+| ID | Estado | Tipo | Fuente |
+|---|---|---|---|
+| E1 | Cumple | Reconstruida | Repositorio en `main` y 7 pull requests. |
+| E2 | Cumple | Reconstruida | Ejecuciones 49052681276 (PR #1) y 49054771191 (primer despliegue). |
+| E3 | Cumple | Reconstruida | 9 y 13 pruebas aprobadas; cobertura de líneas 97,85 % y 97,58 %. |
+| E4 | Cumple | Reconstruida | Bandit y pip-audit sin hallazgos. |
+| E5 | Cumple | Reconstruida | Trivy sin hallazgos en las cuatro imágenes. |
+| E6 | Cumple | Reconstruida | Paquetes públicos en GHCR con etiqueta por SHA y etiquetas `blue`, `green`, `activo` y `anterior`. |
+| E7 | Cumple | Reconstruida + artefacto | Integración aprobada; ZAP: 0 altas, 1 media, 4 bajas, 3 informativas. |
+| E8 | Cumple con adaptación | Reconstruida | Registro del job de despliegue. El entorno `produccion` registra cada despliegue; la aprobación manual no está disponible en repositorios privados del plan gratuito. |
+| E9 | Cumple | Reconstruida | PR #4, ejecución 49055260284: `assert 404 == 422` detuvo el pipeline; integración, construcción y despliegue omitidos. PR cerrado sin fusionar. |
+| E10 | Cumple | Reconstruida + real | Ejecución 49056216198: la verificación pública falló (403) y la ruta volvió a `green e491aff` en 12 s. |
+| E11 | Cumple con adaptación | Real | Panel de Dokploy en un servidor AWS EC2 compartido, en lugar de Azure. Datos de la organización ocultos. |
+| E12 | Cumple con adaptación | Real | Pestaña de contenedores de Dokploy en lugar de una terminal SSH. |
+| E13 | Cumple | Real + reconstruida | `/_version`, `/_candidato/_version` y registros del job. |
+| E14 | Cumple | Real | Tablero de Grafana con las conmutaciones del 13-12. |
+| E15 | Cumple | Real | Prometheus: 4 de 4 objetivos activos, etiquetados por color. |
+| E16 | Cumple | Reconstruida | Historial de despliegues del entorno `produccion`. |
+| E17 | Parcial | Real + simulación | 5 despliegues reales medidos con `scripts/metricas_dora.py`. La línea base manual y la serie completa de la Tabla 9 se ilustran con datos simulados y siguen pendientes de medición. |
+| E18 | Ilustrada | Simulación | Sin acceso a la facturación del servidor compartido: estimación con precios públicos de AWS. |
+
 ## Verificación del 12 de diciembre de 2026
 
 Los [archivos de respaldo](evidencias/) corresponden a tres ensayos locales distintos y a un registro histórico de GitHub. La [guía para completar las capturas](GUIA_CAPTURAS.md) indica qué pantallas faltan y cómo ocultar datos privados.
