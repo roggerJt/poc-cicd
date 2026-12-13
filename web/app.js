@@ -254,4 +254,12 @@ function centerParcel() {
 }
 stage.onpointerleave = stage.onpointercancel = reduced.onchange = centerParcel;
 window.addEventListener('blur', centerParcel);
+// Color y commit en servicio, para comprobar la conmutación blue-green desde la interfaz.
+fetch('/_version', { cache: 'no-store' })
+  .then((r) => (r.ok ? r.text() : ''))
+  .then((texto) => {
+    const [color, sha] = texto.trim().split(' ');
+    if (color && sha) document.getElementById('version').textContent = ` · versión ${color} ${sha.slice(0, 7)}`;
+  })
+  .catch(() => {});
 load();
