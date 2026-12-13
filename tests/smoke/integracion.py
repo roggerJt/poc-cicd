@@ -7,11 +7,46 @@ import uuid
 from http.client import HTTPConnection
 
 URL, HOST, PUERTO, TIEMPO = "http://127.0.0.1:18100", "127.0.0.1", 18100, 10
+CABECERAS_SEGURIDAD = {
+    "Content-Security-Policy": "default-src 'self'",
+    "Cross-Origin-Opener-Policy": "same-origin",
+    "Cross-Origin-Embedder-Policy": "require-corp",
+    "Cross-Origin-Resource-Policy": "same-origin",
+    "Permissions-Policy": "camera=()",
+    "X-Content-Type-Options": "nosniff",
+}
 
 
 def fallar(mensaje):
     print(f"INTEGRACION FALLIDA: {mensaje}", file=sys.stderr)
     raise SystemExit(1)
+
+
+def solicitar(metodo, ruta, datos=None, headers=None):
+    conn = HTTPConnection(HOST, PUERTO, timeout=TIEMPO)
+    try:
+        conn.request(metodo, ruta, body=datos, headers=headers or {})
+        resp = conn.getresponse()
+        resp.read()
+        return resp.status, resp.headers
+    except OSError as exc:
+        fallar(f"{metodo} {ruta}: {exc}")
+    finally:
+        conn.close()
+
+
+def comprobar_seguridad():
+    """Cabeceras de la web y rechazo de escrituras que no son JSON (hallazgos de ZAP)."""
+    for ruta in ("/", "/app.js", "/api/v1/clientes"):
+        _, cabeceras = solicitar("GET", ruta)
+        for nombre, valor in CABECERAS_SEGURIDAD.items():
+            if valor not in (cabeceras.get(nombre) or ""):
+                fallar(f"GET {ruta}: falta la cabecera {nombre}: {valor}")
+    formulario = {"Content-Type": "application/x-www-form-urlencoded"}
+    for ruta in ("/api/v1/clientes", "/api/v1/pedidos"):
+        codigo, _ = solicitar("POST", ruta, b"nombre=x&email=x%40example.com", formulario)
+        if codigo != 415:
+            fallar(f"POST {ruta} con formulario: se esperaba 415 y llegó {codigo}")
 
 
 def pedir(metodo, ruta, estado, cuerpo=None, igual=None):
@@ -57,6 +92,7 @@ def main():
         fallar("GET /: falta el texto 'Clientes y pedidos'")
     pedir("GET", "/app.js", 200)
     pedir("GET", "/app.css", 200)
+    comprobar_seguridad()
     alta = pedir("POST", "/api/v1/clientes", 201, cliente_in)
     cliente = {"id": alta.get("id") if isinstance(alta, dict) else None, **cliente_in}
     if alta != cliente or type(cliente["id"]) is not int or cliente["id"] <= 0:
