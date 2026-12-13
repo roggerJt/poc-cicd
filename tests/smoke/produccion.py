@@ -17,11 +17,33 @@ TIEMPO = 10
 # Código de salida para fallos transitorios (EX_TEMPFAIL): el despliegue reintenta solo estos.
 TRANSITORIO = 75
 ESTADOS_TRANSITORIOS = {404, 429, 502, 503, 504}
+# Cabeceras de seguridad de la web (fragmento esperado en cada valor). Su ausencia es definitiva.
+CABECERAS = {
+    "Content-Security-Policy": "default-src 'self'",
+    "Cross-Origin-Opener-Policy": "same-origin",
+    "Cross-Origin-Embedder-Policy": "require-corp",
+    "Cross-Origin-Resource-Policy": "same-origin",
+    "Permissions-Policy": "camera=()",
+    "X-Content-Type-Options": "nosniff",
+}
 
 
 def fallar(mensaje, transitorio=False):
     print(f"VERIFICACION FALLIDA{' (transitoria)' if transitorio else ''}: {mensaje}", file=sys.stderr)
     raise SystemExit(TRANSITORIO if transitorio else 1)
+
+
+def comprobar_cabeceras(base, ruta):
+    try:
+        with urlopen(Request(base + ruta), timeout=TIEMPO) as resp:  # noqa: S310 - esquema validado
+            faltan = [n for n, v in CABECERAS.items() if v not in (resp.headers.get(n) or "")]
+    except HTTPError as exc:
+        fallar(f"GET {ruta}: {exc.code}", transitorio=exc.code in ESTADOS_TRANSITORIOS)
+    except (URLError, OSError) as exc:
+        fallar(f"GET {ruta}: {exc}", transitorio=True)
+    if faltan:
+        fallar(f"GET {ruta}: faltan cabeceras de seguridad: {', '.join(faltan)}")
+    print(f"GET {ruta} -> cabeceras de seguridad presentes")
 
 
 def pedir(base, metodo, ruta, estado, cuerpo=None):
@@ -59,6 +81,7 @@ def main():
 
     if b"Clientes y pedidos" not in pedir(base, "GET", f"{prefijo}/", 200):
         fallar("la página principal no contiene 'Clientes y pedidos'")
+    comprobar_cabeceras(base, f"{prefijo}/")
     for coleccion in ("clientes", "pedidos"):
         if not isinstance(pedir(base, "GET", f"{prefijo}/api/v1/{coleccion}", 200), list):
             fallar(f"/api/v1/{coleccion} no devolvió una lista")
