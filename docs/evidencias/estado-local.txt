@@ -1,0 +1,30 @@
+2026-12-12T22:08:22Z
+poc-cicd-local-clientes-1 running healthy 127.0.0.1:8101->8000/tcp
+poc-cicd-local-grafana-1 running  127.0.0.1:3100->3000/tcp
+poc-cicd-local-pedidos-1 running healthy 127.0.0.1:8102->8000/tcp
+poc-cicd-local-prometheus-1 running  127.0.0.1:9090->9090/tcp
+poc-cicd-local-seed-1 exited
+poc-cicd-local-web-1 running healthy 127.0.0.1:8100->8080/tcp
+/poc-cicd-local-seed-1 exit=0 2026-12-12T21:48:05.233906522Z
+2026-12-12T21:47:00.454445887Z Clientes creados: 8. Pedidos creados: 16.
+2026-12-12T21:48:05.217596204Z Clientes creados: 0. Pedidos creados: 0.
+/poc-cicd-local-clientes-1 sha256:7906574da963c720b915e321a720cc268257d09615871b9bf0a3e38ab2b4afb0 poc-cicd-local_clientes-data:/data
+/poc-cicd-local-pedidos-1 sha256:94410ad03093694d05e3f3c9518ad8fe2a353dfc4148005da0276064e5938d85 poc-cicd-local_pedidos-data:/data
+/poc-cicd-local-web-1 sha256:69e4e3249813b85c1b1078ce772f693cd9a295ca79235f2c5acd731cce7f12e8
+up{instance="pedidos:8000", job="microservicios"} => 1 @[1797113305.473]
+up{instance="clientes:8000", job="microservicios"} => 1 @[1797113305.473]
+8100/ 200
+8101/ready 200
+8102/ready 200
+9090/-/ready 200
+3100/api/health 200
+3100/api/dashboards/uid/poc-local 200
+Grafana: [
+  'Disponibilidad de objetivos (up)',
+  'Tráfico HTTP por servicio',
+  'Errores HTTP por servicio',
+  'Latencia p95 por servicio'
+] editable: false
+8100/api/v1/clientes 200
+8100/api/v1/pedidos 200
+Clientes y pedidos locales (totales): [ 9, 17 ] SHA256(JSON): cc99d4dcc6192401d4680aa8995ef8c8a6c95b4df3a2bbe8cf6eb87211f8cf75

@@ -1,0 +1,13 @@
+# Proveedor de dashboards: carga los JSON desde /etc/grafana/dashboards.
+apiVersion: 1
+
+providers:
+  - name: poc-cicd
+    orgId: 1
+    folder: "PoC CI/CD"
+    type: file
+    disableDeletion: false
+    allowUiUpdates: false
+    updateIntervalSeconds: 30
+    options:
+      path: /etc/grafana/dashboards

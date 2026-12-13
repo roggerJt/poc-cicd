@@ -68,7 +68,7 @@ def resumen(filas: list[dict], incidentes: list[dict]) -> dict:
         "ciclo_mediana_min": st.median(ciclo) / 60 if ciclo else float("nan"),
         "ciclo_p90_min": p90(ciclo) / 60 if ciclo else float("nan"),
         "lead_mediana_h": st.median(lead) / 3600 if lead else float("nan"),
-        "frecuencia_dia": len(desplegadas) / dias,
+        "frecuencia_dia": (len(desplegadas) - fallos) / dias,
         "tasa_fallo_pct": 100 * fallos / len(desplegadas) if desplegadas else float("nan"),
         "mttr_min": st.mean(durs_inc) if durs_inc else float("nan"),
         "incidentes": len(durs_inc),
@@ -103,7 +103,7 @@ def main() -> int:
 
     fig, ax = plt.subplots(figsize=(6.5, 4))
     ax.boxplot([[x / 60 for x in R[m]["ciclo"]] for m in MODELOS], tick_labels=list(MODELOS.values()))
-    ax.set_title("Tiempo de ciclo de despliegue (commit listo → servicio verificado)")
+    ax.set_title("Tiempo de ciclo de despliegue (inicio del proceso → fin del intento)")
     ax.set_ylabel("Minutos")
     fig.tight_layout()
     fig.savefig(OUT / "fig_tiempo_ciclo.png", dpi=200)
@@ -111,7 +111,7 @@ def main() -> int:
 
     barras("fig_lead_time.png", "Lead time de cambios (mediana)", "Horas", {m: R[m]["lead_mediana_h"] for m in MODELOS})
     barras("fig_tasa_fallo.png", "Tasa de fallo de cambios", "%", {m: R[m]["tasa_fallo_pct"] for m in MODELOS})
-    barras("fig_frecuencia.png", "Frecuencia de despliegue", "Despliegues por día",
+    barras("fig_frecuencia.png", "Frecuencia de despliegue", "Despliegues exitosos por día",
            {m: R[m]["frecuencia_dia"] for m in MODELOS})
     if all(R[m]["incidentes"] for m in MODELOS):
         barras("fig_mttr.png", "Tiempo medio de recuperación (MTTR)", "Minutos", {m: R[m]["mttr_min"] for m in MODELOS})
@@ -121,7 +121,7 @@ def main() -> int:
         ("Tiempo de ciclo, mediana (min)", "ciclo_mediana_min", "{:.2f}"),
         ("Tiempo de ciclo, p90 (min)", "ciclo_p90_min", "{:.2f}"),
         ("Lead time, mediana (h)", "lead_mediana_h", "{:.2f}"),
-        ("Frecuencia de despliegue (por día)", "frecuencia_dia", "{:.2f}"),
+        ("Frecuencia de despliegue (éxitos por día)", "frecuencia_dia", "{:.2f}"),
         ("Tasa de fallo de cambios (%)", "tasa_fallo_pct", "{:.1f}"),
         ("MTTR (min)", "mttr_min", "{:.1f}"),
         ("Incidentes registrados", "incidentes", "{:.0f}"),
@@ -131,7 +131,7 @@ def main() -> int:
         w.writerow(["Indicador", MODELOS["manual"], MODELOS["pipeline"]])
         for etq, k, fmt in filas:
             w.writerow([etq, fmt.format(R["manual"][k]), fmt.format(R["pipeline"][k])])
-        w.writerow(["Cobertura de pruebas (%)", "no aplica", cobertura()])
+        w.writerow(["Cobertura de líneas (media por servicio, %)", "no aplica", cobertura()])
     print("Generados: data/resumen_indicadores.csv y data/figuras/*.png")
     return 0
 

@@ -7,10 +7,19 @@ gateway/kong.yml.new
 __pycache__/
 *.pyc
 .pytest_cache/
+.ruff_cache/
 .coverage
 coverage.xml
 junit.xml
 .venv/
+.env
+.env.*
+!.env.example
+# Datos y registros locales
+*.db
+*.db-*
+compose.log
 # Resultados generados
 data/figuras/
 data/resumen_indicadores.csv
+/tmp/

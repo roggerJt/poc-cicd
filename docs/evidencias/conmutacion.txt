@@ -1,0 +1,51 @@
+2026-12-12T22:15:18Z
+Docker Desktop | etiqueta local: git ls-files --stage -- services/ web/ | git hash-object --stdin (no es un commit)
+Preparando caa88f1f737ae15df010dc807ad6ffd2141ee616 en blue (anterior: ninguno)
+nginx: configuration file /etc/nginx/nginx.conf test is successful
+curl: (22) The requested URL returned error: 404
+Esperando la nueva ruta (1/15)
+Versión activa: blue caa88f1f737ae15df010dc807ad6ffd2141ee616
+2026-12-12T22:16:26Z
+{"nombre":"Imprenta del Parque","email":"cambio@example.com","id":1}
+POST /api/v1/clientes HTTP 201
+2026-12-12T22:16:59Z
+{"nombre":"Imprenta del Parque","email":"cambio@example.com","id":1}
+GET /api/v1/clientes/1 HTTP 200
+Prueba controlada: límite de recepción de 1024 bytes solo en el cliente de verificación.
+Preparando caa88f1f737ae15df010dc807ad6ffd2141ee616 en green (anterior: blue)
+nginx: configuration file /etc/nginx/nginx.conf test is successful
+Esperando la nueva ruta (1/15)
+curl: (63) Maximum file size exceeded
+Fallo de conmutación: restaurando la ruta anterior
+nginx: configuration file /etc/nginx/nginx.conf test is successful
+exit del candidato = 63
+2026-12-12T22:18:40Z
+blue caa88f1f737ae15df010dc807ad6ffd2141ee616
+GET /_version HTTP 200
+{"nombre":"Imprenta del Parque","email":"cambio@example.com","id":1}
+GET /api/v1/clientes/1 HTTP 200
+poc-cicd-evidencia-web-green-1 exited
+poc-cicd-evidencia-clientes-green-1 exited
+poc-cicd-evidencia-pedidos-green-1 exited
+poc-cicd-evidencia-web-blue-1 running
+poc-cicd-evidencia-clientes-blue-1 running
+poc-cicd-evidencia-pedidos-blue-1 running
+poc-cicd-evidencia-entrada-1 running
+Preparando caa88f1f737ae15df010dc807ad6ffd2141ee616 en green (anterior: blue)
+nginx: configuration file /etc/nginx/nginx.conf test is successful
+Esperando la nueva ruta (1/15)
+Versión activa: green caa88f1f737ae15df010dc807ad6ffd2141ee616
+2026-12-12T22:19:19Z
+green caa88f1f737ae15df010dc807ad6ffd2141ee616
+GET /_version HTTP 200
+{"nombre":"Imprenta del Parque","email":"cambio@example.com","id":1}
+GET /api/v1/clientes/1 HTTP 200
+poc-cicd-evidencia-web-green-1 running
+poc-cicd-evidencia-clientes-green-1 running
+poc-cicd-evidencia-pedidos-green-1 running
+poc-cicd-evidencia-web-blue-1 exited
+poc-cicd-evidencia-clientes-blue-1 exited
+poc-cicd-evidencia-pedidos-blue-1 exited
+poc-cicd-evidencia-entrada-1 running
+{"cliente_id":1,"descripcion":"Impresion de afiches","valor":18500.0,"id":1}
+POST /api/v1/pedidos HTTP 201

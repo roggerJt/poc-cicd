@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="250" viewBox="0 0 640 250" role="img" aria-labelledby="titulo datos">
+  <title id="titulo">Duración de las consultas locales por ronda</title>
+  <desc id="datos">Doce rondas en Docker Desktop. En cada pareja de barras, la izquierda muestra Clientes y la derecha Pedidos. Medianas de 8,14 y 15,53 milisegundos. Las 24 consultas devolvieron HTTP 200. Fuente: consultas-locales.csv.</desc>
+  <rect width="640" height="250" fill="white"/>
+  <g font-family="Arial, sans-serif" font-size="13" fill="#162e3c">
+    <text x="12" y="20" font-weight="bold">Tiempo de respuesta (ms)</text>
+    <path stroke="#006b60" stroke-width="12" d="M327 15h22"/><text x="357" y="20">Clientes (izq.)</text>
+    <path stroke="#27579a" stroke-width="12" d="M469 15h22"/><text x="499" y="20">Pedidos (der.)</text>
+    <path stroke="#c6d5d7" d="M34 55H610M34 105H610M34 155H610M34 205H610"/>
+    <g text-anchor="end"><text x="27" y="59">30</text><text x="27" y="109">20</text><text x="27" y="159">10</text><text x="27" y="209">0</text></g>
+    <g stroke-width="14">
+      <path stroke="#006b60" d="M47 205v-153.920 M94 205v-35.830 M141 205v-40.880 M188 205v-35.120 M235 205v-36.270 M282 205v-127.375 M329 205v-21.575 M376 205v-131.340 M423 205v-75.800 M470 205v-121.110 M517 205v-36.975 M564 205v-40.520"/>
+      <path stroke="#27579a" d="M64 205v-37.160 M111 205v-33.705 M158 205v-32.020 M205 205v-86.645 M252 205v-151.145 M299 205v-159.940 M346 205v-105.900 M393 205v-78.235 M440 205v-77.090 M487 205v-74.625 M534 205v-116.870 M581 205v-37.930"/>
+    </g>
+    <g text-anchor="middle"><text x="55.5" y="223">1</text><text x="102.5" y="223">2</text><text x="149.5" y="223">3</text><text x="196.5" y="223">4</text><text x="243.5" y="223">5</text><text x="290.5" y="223">6</text><text x="337.5" y="223">7</text><text x="384.5" y="223">8</text><text x="431.5" y="223">9</text><text x="478.5" y="223">10</text><text x="525.5" y="223">11</text><text x="572.5" y="223">12</text><text x="314" y="242">Ronda</text></g>
+  </g>
+</svg>

@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="236" viewBox="0 0 640 236" role="img" aria-labelledby="titulo datos">
+  <title id="titulo">Prueba local V5: latencia de los rechazos HTTP 503</title>
+  <desc id="datos">Tiempo en segundos por solicitud de creación de pedido sin Clientes. Las tres solicitudes iniciales superaron el límite de dos segundos. Las cinco tras el ajuste DNS quedaron por debajo. Fuentes: v5-aislamiento.txt y v5-dns-ipv4.txt.</desc>
+  <rect width="640" height="236" fill="white"/>
+  <g font-family="Arial, sans-serif" font-size="13" fill="#162e3c">
+    <text x="12" y="18" font-weight="bold">Tiempo de respuesta (s)</text>
+    <path stroke="#c6d5d7" d="M34 30H614M34 70H614M34 150H614M34 190H614"/>
+    <g text-anchor="end"><text x="26" y="34">4</text><text x="26" y="74">3</text><text x="26" y="114">2</text><text x="26" y="154">1</text><text x="26" y="194">0</text></g>
+    <path stroke="#8b472b" stroke-width="36" d="M86 190v-161.14496 M146 190v-159.36776 M206 190v-159.5702"/>
+    <path stroke="#006b60" stroke-width="36" d="M303 190v-41.59108 M363 190v-40.75868 M423 190v-40.73568 M483 190v-40.74108 M543 190v-41.58988"/>
+    <path stroke="white" stroke-width="4" d="M34 110H614"/><path stroke="#193850" stroke-width="2" stroke-dasharray="6 3" d="M34 110H614"/>
+    <text x="606" y="100" text-anchor="end">Límite de V5: 2 s</text>
+    <g text-anchor="middle"><text x="146" y="210" font-weight="bold">Configuración inicial</text><text x="146" y="227">3 solicitudes</text><text x="423" y="210" font-weight="bold">Después del ajuste DNS</text><text x="423" y="227">5 solicitudes</text></g>
+  </g>
+</svg>

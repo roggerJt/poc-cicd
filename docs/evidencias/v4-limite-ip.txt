@@ -1,0 +1,5 @@
+2026-12-12T22:16:59Z
+n=1 GET /api/v1/pedidos HTTP 200 X-Correlation-ID: ba479ae4eab8a93287abd2de75518a6d
+n=32 GET /api/v1/pedidos HTTP 429 X-Correlation-ID: 974c98d5842fe20b7f5a73eb8eaef91b
+n=121 GET /api/v1/pedidos HTTP 429 X-Correlation-ID: c8fd0b0b274c13efeba678d6f5cb9d88
+127.0.0.1:18100 | peticiones: 121 duracion_s: 0.316 respuestas: {200: 31, 429: 90} IDs distintos: 121

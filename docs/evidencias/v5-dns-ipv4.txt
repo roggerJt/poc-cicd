@@ -1,0 +1,18 @@
+2026-12-12T22:15:18Z
+/poc-cicd-validacion-clientes-1 exited sha256:7906574da963c720b915e321a720cc268257d09615871b9bf0a3e38ab2b4afb0 mounts=0 dns=null
+/poc-cicd-validacion-pedidos-1 running sha256:94410ad03093694d05e3f3c9518ad8fe2a353dfc4148005da0276064e5938d85 mounts=0 dns=["timeout:1","attempts:1","no-aaaa"]
+/poc-cicd-validacion-web-1 running sha256:69e4e3249813b85c1b1078ce772f693cd9a295ca79235f2c5acd731cce7f12e8 mounts=0 dns=null
+2026-12-12T22:15:19.360331+00:00 GET /api/v1/pedidos 200 30.000 ms X-Correlation-ID: 980bbb38c3badae19038200cf966c437
+2026-12-12T22:15:20.400458+00:00 POST /api/v1/pedidos 503 1039.777 ms X-Correlation-ID: 2a4757977e555c62ef6104c01471424e
+servicio de clientes no disponible
+2026-12-12T22:15:21.419661+00:00 POST /api/v1/pedidos 503 1018.967 ms X-Correlation-ID: 1aa6e9d740ce5487db5b120312528eb5
+servicio de clientes no disponible
+2026-12-12T22:15:22.438257+00:00 POST /api/v1/pedidos 503 1018.392 ms X-Correlation-ID: 707a95a3712ee5d73c92f8a52286f4ce
+servicio de clientes no disponible
+2026-12-12T22:15:23.457007+00:00 POST /api/v1/pedidos 503 1018.527 ms X-Correlation-ID: b6ffa88020d3c6b46f4184908e17ddbd
+servicio de clientes no disponible
+2026-12-12T22:15:24.496965+00:00 POST /api/v1/pedidos 503 1039.747 ms X-Correlation-ID: 653e778529ca7e1a65d86a32f5da5729
+servicio de clientes no disponible
+2026-12-12T22:15:24.514249+00:00 GET /api/v1/pedidos 200 17.083 ms X-Correlation-ID: 40918f058b56f658d07cc6f97f53557e
+Pedidos antes y despues: 1 1 mismos registros: True
+min, mediana, max (ms): 1018.392 1018.967 1039.777

@@ -1,0 +1,13 @@
+2026-12-12T22:10:17Z
+/poc-cicd-validacion-clientes-1 exited sha256:7906574da963c720b915e321a720cc268257d09615871b9bf0a3e38ab2b4afb0 mounts=0
+/poc-cicd-validacion-pedidos-1 running sha256:94410ad03093694d05e3f3c9518ad8fe2a353dfc4148005da0276064e5938d85 mounts=0
+/poc-cicd-validacion-web-1 running sha256:69e4e3249813b85c1b1078ce772f693cd9a295ca79235f2c5acd731cce7f12e8 mounts=0
+2026-12-12T22:10:17.799965+00:00 GET /api/v1/pedidos 200 15.115 ms X-Correlation-ID: c4cabbb15a7d1f0ca470f8943f471279
+2026-12-12T22:10:21.828846+00:00 POST /api/v1/pedidos 503 4028.624 ms X-Correlation-ID: 0a92409ce0fb9b0b68efba372093f287
+servicio de clientes no disponible
+2026-12-12T22:10:25.813275+00:00 POST /api/v1/pedidos 503 3984.194 ms X-Correlation-ID: f157fadd032bca9609778ae92ceeb030
+servicio de clientes no disponible
+2026-12-12T22:10:29.802752+00:00 POST /api/v1/pedidos 503 3989.255 ms X-Correlation-ID: e40ed610793e4b2b9be21e73c3e6275b
+servicio de clientes no disponible
+2026-12-12T22:10:29.819519+00:00 GET /api/v1/pedidos 200 16.553 ms X-Correlation-ID: 7b6fd481a44db38fe4bd1b086515711e
+Pedidos antes y despues: 1 1 mismos registros: True
