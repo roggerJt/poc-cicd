@@ -76,6 +76,19 @@ sin ningún fallo.
 El primer despliegue con este mecanismo recrea la entrada una vez (cambio de imagen) y requiere
 aplicar antes el compose nuevo con `configurar.py`.
 
+Resultado en producción, con el mismo generador GET cada 0,5 s:
+
+| Despliegue (13-12-2026, UTC) | Mecanismo | Solicitudes en la ventana del despliegue | Fallidas |
+|---|---|---|---|
+| 04:44, `0e06121` (PR #11), blue → green | Recrea la entrada | 68 | 3 (404) en la conmutación |
+| 04:51, `29e24af` (PR #12), green → blue | Transición: la entrada se recrea una vez en la fase de candidato | 80 | 5 (502 y 404) en la recreación; 0 en la conmutación |
+| 04:57, `682cccc` (PR #13), blue → green | Sin recrear la entrada | 79 | 0 |
+| 18:54, `b58e821` (PR #14), green → blue | Sin recrear la entrada | 309 | 0 (100 %) |
+
+Durante el despliegue de `682cccc` corrían a la vez tres generadores desde la misma IP; las
+respuestas 429 de ese lapso son del límite de 120 solicitudes por minuto de la web y no se
+cuentan como fallos del despliegue.
+
 ## Despliegues registrados el 13 de diciembre de 2026
 
 | Ejecución | Commit | Resultado | Color | Job de despliegue | Observación |
@@ -86,8 +99,15 @@ aplicar antes el compose nuevo con `configurar.py`.
 | 49057066201 | `66b1d08` | Éxito | green → blue | 57 s | Conmutación en 13 s. |
 | 49057495674 | `f4042af` | Éxito | blue → green | 53 s | Conmutación en 11 s. |
 | 49058876704 | `24e6358` | Éxito | green → blue | 63 s | Primero con aprobación del entorno (02:59:34 UTC). Conmutación en 13 s; Grafana recreado con el tablero corregido. |
+| 49067779407 | `0e06121` | Éxito | blue → green | 42 s | PR #11: cabeceras COOP/COEP/CORP/Permissions-Policy y escrituras solo JSON. ZAP: 4 alertas bajas → 0. |
+| 49068340186 | `29e24af` | Éxito | green → blue | 58 s | PR #12: conmutación sin recrear la entrada (transición, compose aplicado antes de aprobar). Conmutación en 10 s. |
+| 49068837248 | `682cccc` | Éxito | blue → green | 61 s | PR #13: datos de verificación separados de la demostración. Conmutación en 11 s, sin fallos. |
+| 49069283982 | `b58e821` | Éxito | green → blue | 66 s | PR #14: la verificación exige las cabeceras de seguridad. Conmutación en 11 s, sin fallos. |
 
-Los tiempos de ciclo (inicio del workflow a fin del despliegue) fueron de 253 a 304 s; el del despliegue aprobado incluye la espera de la aprobación. Se
+Con 10 despliegues reales, el tiempo de ciclo activo (inicio del workflow a fin del despliegue)
+fue de 241 a 304 s, mediana 271,5 s; la tasa de fallo de cambio, 1 de 10 (ensayo E10), y la
+restauración, 12 s. El run 49069283982 esperó 13 h 51 min la aprobación por una interrupción de
+la sesión: su ciclo activo (276 s) excluye esa espera. Los datos se
 obtienen con `python scripts/metricas_dora.py --repo roggerJt/poc-cicd --desde 2026-12-13`.
 
 ## Configuración inicial (una sola vez)
