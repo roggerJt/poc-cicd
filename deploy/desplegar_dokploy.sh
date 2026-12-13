@@ -11,13 +11,23 @@ set -euo pipefail
 : "${VERSION:?SHA completo del commit}"
 : "${APP_URL:?URL pública de la entrada}"
 : "${DOKPLOY_WEBHOOK_URL:?webhook del servicio compose en Dokploy}"
-if [[ ! $REGISTRY =~ ^[a-z0-9._/-]+$ || ! $VERSION =~ ^[a-f0-9]{40}$ || ! $APP_URL =~ ^https?://[A-Za-z0-9.-]+$ ]]; then
+if [[ ! $REGISTRY =~ ^[a-z0-9._/-]+$ || ! $VERSION =~ ^[a-f0-9]{40}$ || ! $APP_URL =~ ^https?://[A-Za-z0-9.-]+(:[0-9]+)?$ ]]; then
   echo 'Parámetros no válidos' >&2
   exit 2
 fi
 ESPERA_S=${ESPERA_S:-300}
 VERIFICAR=(python3 "$(dirname "$0")/../tests/smoke/produccion.py" "$APP_URL")
 
+# Las API de un color recién creado pueden tardar unos segundos más que /_version.
+verificar() {
+  local intento
+  for intento in 1 2 3 4 5 6; do
+    "${VERIFICAR[@]}" "$@" && return 0
+    log "Verificación no superada (intento $intento/6)"
+    sleep 5
+  done
+  return 1
+}
 log() { printf '[%s] %s\n' "$(date -u +%FT%TZ)" "$*"; }
 resumen() { if [[ -n ${GITHUB_STEP_SUMMARY:-} ]]; then printf '%s\n' "$@" >> "$GITHUB_STEP_SUMMARY"; fi; }
 # etiquetar <imagen> <etiqueta origen> <etiqueta destino>
@@ -55,7 +65,7 @@ if [[ -z $anterior ]]; then
   etiquetar entrada "$VERSION-$nuevo" activo
   disparar
   esperar "$APP_URL/_version" "$nuevo $VERSION" || { log 'La primera versión no respondió'; exit 1; }
-  "${VERIFICAR[@]}"
+  verificar || { log 'La primera versión no superó la verificación'; exit 1; }
   log "Versión activa: $nuevo $VERSION (primer despliegue, $((SECONDS - inicio)) s)"
   resumen "| Resultado | primer despliegue en $nuevo |" "| Duración | $((SECONDS - inicio)) s |"
   exit 0
@@ -67,7 +77,7 @@ if ! esperar "$APP_URL/_candidato/_version" "$nuevo $VERSION"; then
   resumen "| Resultado | candidato sin respuesta, sin conmutar |"
   exit 1
 fi
-if ! "${VERIFICAR[@]}" --candidato; then
+if ! verificar --candidato; then
   log "El candidato no superó la verificación; la ruta activa sigue en $anterior"
   resumen "| Resultado | candidato rechazado, sin conmutar |"
   exit 1
@@ -78,7 +88,7 @@ etiquetar entrada activo anterior
 conmutacion=$SECONDS
 etiquetar entrada "$VERSION-$nuevo" activo
 disparar
-if esperar "$APP_URL/_version" "$nuevo $VERSION" && "${VERIFICAR[@]}"; then
+if esperar "$APP_URL/_version" "$nuevo $VERSION" && verificar; then
   log "Versión activa: $nuevo $VERSION (conmutación $((SECONDS - conmutacion)) s, total $((SECONDS - inicio)) s)"
   resumen "| Resultado | activa |" "| Conmutación | $((SECONDS - conmutacion)) s |" "| Duración total | $((SECONDS - inicio)) s |"
   exit 0
