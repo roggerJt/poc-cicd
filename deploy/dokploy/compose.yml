@@ -66,6 +66,9 @@ services:
       - {source: prometheus_web, target: /etc/prometheus/web.yml}
     volumes: [prometheus-data:/prometheus]
     networks: [blue, green, monitoreo]
+    # Compose no recrea el servicio si solo cambia el contenido de un config: empaquetar.py
+    # pone aquí la huella de todos los configs para que un cambio lo recree.
+    labels: {poc-cicd.configuracion: "@HUELLA_CONFIG@"}
   grafana:
     image: grafana/grafana:11.2.0
     restart: unless-stopped
@@ -85,6 +88,7 @@ services:
       - {source: grafana_tablero, target: /etc/grafana/dashboards/poc-cicd-produccion.json}
     volumes: [grafana-data:/var/lib/grafana]
     networks: [monitoreo]
+    labels: {poc-cicd.configuracion: "@HUELLA_CONFIG@"}
 
 configs:
   prometheus: {file: ./prometheus.yml}
