@@ -23,17 +23,17 @@ aparte. Tipos de evidencia:
 | E4 | Cumple | Reconstruida | Bandit y pip-audit sin hallazgos. |
 | E5 | Cumple | Reconstruida | Trivy sin hallazgos en las cuatro imágenes. |
 | E6 | Cumple | Reconstruida | Paquetes públicos en GHCR con etiqueta por SHA y etiquetas `blue`, `green`, `activo` y `anterior`. |
-| E7 | Cumple | Reconstruida + artefacto | Integración aprobada; ZAP: 0 altas, 1 media, 4 bajas, 3 informativas. |
+| E7 | Cumple | Reconstruida + artefacto | Integración aprobada. ZAP antes del PR #11: 0 altas, 1 media, 4 bajas; después: 0 altas, 1 media (falso positivo anti-CSRF justificado: API sin cookies, escrituras solo JSON), 0 bajas. |
 | E8 | Cumple | Reconstruida | Registro del job de despliegue y aprobación del entorno `produccion` (revisor obligatorio, rama `main`), configurada tras los primeros despliegues del 13-12. La ejecución 49058876704 esperó y se aprobó a las 02:59:34 UTC. |
 | E9 | Cumple | Reconstruida | PR #4, ejecución 49055260284: `assert 404 == 422` detuvo el pipeline; integración, construcción y despliegue omitidos. PR cerrado sin fusionar. |
 | E10 | Cumple | Reconstruida + real | Ejecución 49056216198: la verificación pública falló (403) y la ruta volvió a `green e491aff` en 12 s. |
 | E11 | Cumple con adaptación | Real | Panel de Dokploy en un servidor AWS EC2 compartido, en lugar de Azure. Datos de la organización ocultos. |
 | E12 | Cumple con adaptación | Real | Pestaña de contenedores de Dokploy en lugar de una terminal SSH. |
-| E13 | Cumple | Real + reconstruida | `/_version`, `/_candidato/_version` y registros del job. |
+| E13 | Cumple | Real + reconstruida | `/_version`, `/_candidato/_version` y registros del job. Desde el PR #12 la conmutación no recrea la entrada: 0 solicitudes fallidas en las conmutaciones de los despliegues 9 y 10. |
 | E14 | Cumple | Real | Tablero de Grafana con las conmutaciones del 13-12. |
 | E15 | Cumple | Real | Prometheus: 4 de 4 objetivos activos, etiquetados por color. |
 | E16 | Cumple | Reconstruida | Historial de despliegues del entorno `produccion`. |
-| E17 | Parcial | Real + simulación | 6 despliegues reales (5 exitosos y el ensayo E10) medidos con `scripts/metricas_dora.py`. La línea base manual y la serie completa de la Tabla 9 se ilustran con datos simulados y siguen pendientes de medición. |
+| E17 | Parcial | Real + simulación | Pipeline: 10 despliegues reales (9 exitosos y el ensayo E10), ciclo activo mediana 271,5 s, fallo de cambio 1/10, restauración 12 s (`scripts/metricas_dora.py`). Línea base manual: **simulada** con un modelo anclado en tiempos reales de cada paso (rotulada «SIMULACIÓN · no es medición»); no hay medición manual real. |
 | E18 | Ilustrada | Simulación | Sin acceso a la facturación del servidor compartido: estimación con precios públicos de AWS. |
 
 ## Verificación del 12 de diciembre de 2026
