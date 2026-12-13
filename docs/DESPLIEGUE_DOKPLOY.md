@@ -9,7 +9,8 @@ despliegue por SSH previsto en el anexo C: el pipeline ya no necesita llaves del
 |---|---|---|
 | Servicio compose `produccion-blue-green` | Dokploy, proyecto `poc-cicd`, entorno `production` | Ejecuta [deploy/dokploy/compose.yml](../deploy/dokploy/compose.yml) con despliegue aislado y descarga forzada de imágenes. |
 | Colores `blue` y `green` | Servicios `clientes-*`, `pedidos-*` y `web-*` | Cada color tiene su red. Ambos comparten los volúmenes de datos. |
-| `entrada` | [deploy/entrada/](../deploy/entrada/) | Nginx que dirige `/` al color activo y expone el inactivo en `/_candidato/` solo por GET. `/_version` responde `color sha`. |
+| `entrada` | [deploy/entrada/](../deploy/entrada/) | Nginx que dirige `/` al color activo y expone el inactivo en `/_candidato/` solo por GET. `/_version` responde `color sha`. Usa la imagen `entrada:estable` y lee el color del volumen `ruta`. |
+| `conmutador` | Mismo compose, imagen `entrada:activo` | Escribe el color activo en el volumen `ruta` y termina. La entrada lo detecta en un segundo y recarga nginx sin cerrar conexiones. |
 | Monitoreo | `prometheus` y `grafana` en el mismo compose | Prometheus (con autenticación básica) recolecta las cuatro instancias de API. Grafana muestra el tráfico por color y versión. |
 | Dominios | Generados por Dokploy (`*.sslip.io`) con certificado de Let's Encrypt | Uno para la entrada, otro para Grafana y otro para Prometheus. Ningún puerto del servidor queda publicado. |
 
@@ -23,9 +24,14 @@ El script [deploy/desplegar_dokploy.sh](../deploy/desplegar_dokploy.sh):
 2. Apunta las etiquetas `clientes:<color>`, `pedidos:<color>` y `web:<color>` de GHCR a las imágenes del commit (`:<sha>`), sin reconstruirlas.
 3. Llama al webhook del servicio en Dokploy. Dokploy descarga las imágenes y recrea solo el color candidato. La ruta activa no cambia.
 4. Verifica el candidato en `/_candidato/` (`/_version`, página principal y ambas colecciones).
-5. Guarda la entrada vigente como `entrada:anterior`, publica `entrada:<sha>-<color>` como `entrada:activo` y vuelve a llamar al webhook.
+5. Publica `entrada:<sha>-<color nuevo>` como `entrada:activo` y vuelve a llamar al webhook. Dokploy solo recrea el `conmutador`; la entrada no se reinicia.
 6. Verifica la ruta pública de extremo a extremo con [tests/smoke/produccion.py](../tests/smoke/produccion.py), incluida el alta de un cliente y un pedido sintéticos.
-7. Si el paso 6 falla, restaura `entrada:anterior`, vuelve a desplegar y confirma en `/_version` que responde el color y el SHA previos. El job termina en error para dejar constancia.
+7. Si el paso 6 falla, apunta `entrada:activo` a `entrada:anterior` (el conmutador del color previo), vuelve a desplegar y confirma en `/_version` que responde el color y el SHA previos. El job termina en error para dejar constancia.
+
+Antes del paso 3, el script compara las capas de `entrada:<sha>` con las de `entrada:estable`.
+Solo si cambian (por ejemplo, otra configuración de nginx) actualiza `entrada:estable`, guarda
+la previa como `entrada:estable-anterior` y, además de verificar el candidato, verifica
+completa la ruta activa antes de conmutar. Si algo falla, restaura la entrada estable previa.
 
 Las verificaciones de los pasos 4 y 6 reintentan hasta seis veces, cada 5 s, solo los fallos
 transitorios: 404, 429, 5xx o errores de red (salida 75 de `produccion.py`). Aparecen mientras
@@ -39,9 +45,9 @@ producción un cliente y un pedido sintéticos con el prefijo «Verificación».
 
 ## Ventana sin servicio al conmutar
 
-Dokploy recrea el contenedor `entrada` en cada conmutación, y Traefik solo lo enruta cuando
-está sano. Mientras tanto responde 404 o 502. Con un generador de consultas GET continuo se
-midió esa ventana:
+Hasta el despliegue de `0e06121`, Dokploy recreaba el contenedor `entrada` en cada
+conmutación, y Traefik solo lo enruta cuando está sano. Mientras tanto respondía 404 o 502.
+Con un generador de consultas GET continuo se midió esa ventana:
 
 | Conmutación (13-12-2026, UTC) | Muestreo | Solicitudes fallidas | Ventana estimada |
 |---|---|---|---|
@@ -55,9 +61,16 @@ La ventana se mide desde el primer fallo hasta la primera respuesta correcta y e
 el intervalo de muestreo. Disponibilidad total: 99,25 % (1194 solicitudes cada 2 s, 9 fallidas)
 y 99,70 % (1661 solicitudes cada 1 s, 5 fallidas).
 
-La comprobación de salud de `entrada` se repite cada segundo durante el arranque. Para
-eliminar la ventana habría que mantener dos réplicas de `entrada` o recargar su configuración
-sin recrear el contenedor. Queda como mejora fuera del alcance de la prueba de concepto.
+Para eliminar la ventana, la entrada ya no se recrea al conmutar. Su imagen (`entrada:estable`)
+solo cambia cuando cambian sus capas. El color activo viaja en la imagen del servicio
+`conmutador`, que escribe `/ruta/activo` en un volumen compartido y termina. La entrada revisa
+ese archivo cada segundo, regenera su ruta y ejecuta `nginx -s reload`, que atiende las
+conexiones nuevas con la configuración nueva sin cerrar las que están en curso. En una prueba
+local con cuatro clientes concurrentes y tres conmutaciones se completaron 10 788 solicitudes
+sin ningún fallo.
+
+El primer despliegue con este mecanismo recrea la entrada una vez (cambio de imagen) y requiere
+aplicar antes el compose nuevo con `configurar.py`.
 
 ## Despliegues registrados el 13 de diciembre de 2026
 

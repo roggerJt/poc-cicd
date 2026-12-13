@@ -2,9 +2,11 @@
 # Despliegue blue-green en Dokploy, ejecutado por el job de despliegue de GitHub Actions.
 #  1. La versión nueva se etiqueta en el color inactivo y Dokploy recrea solo esos contenedores.
 #  2. El candidato se verifica por /_candidato/ (solo lectura); la ruta activa no cambia.
-#  3. La entrada se conmuta al color nuevo y se verifica de extremo a extremo, con una escritura.
+#  3. Se conmuta al color nuevo y se verifica de extremo a extremo, con una escritura.
 #  4. Si esa verificación falla, se restaura la entrada anterior (reversión automática).
-# Las etiquetas blue, green y activo son punteros; las imágenes por SHA no se modifican.
+# Las etiquetas blue, green, activo y estable son punteros; las imágenes por SHA no se modifican.
+# Conmutar solo recrea el servicio conmutador (entrada:activo), que escribe el color en un volumen;
+# la entrada (entrada:estable) recarga nginx sin cerrar conexiones y no se recrea.
 set -euo pipefail
 
 : "${REGISTRY:?registro, p. ej. ghcr.io/propietario/poc-cicd}"
@@ -62,9 +64,37 @@ resumen "### Despliegue blue-green ${VERSION::7}" "" "| Dato | Valor |" "|---|--
   "| Anterior | ${anterior:-ninguno} |" "| Candidato | $nuevo ${VERSION::7} |"
 
 for imagen in clientes pedidos web; do etiquetar "$imagen" "$VERSION" "$nuevo"; done
-# Variante de la entrada que dirige el tráfico al color nuevo.
-printf 'FROM %s\nENV ACTIVO=%s\n' "$REGISTRY/entrada:$VERSION" "$nuevo" |
-  docker buildx build --quiet --push --provenance=false --tag "$REGISTRY/entrada:$VERSION-$nuevo" - > /dev/null
+# Variantes de la entrada que fijan un color: el servicio conmutador ejecuta la que apunta activo.
+conmutador() {
+  printf 'FROM %s\nENV ACTIVO=%s\n' "$REGISTRY/entrada:$VERSION" "$1" |
+    docker buildx build --quiet --push --provenance=false --tag "$REGISTRY/entrada:$VERSION-$1" - > /dev/null
+}
+respaldo=${anterior%% *}
+conmutador "$nuevo"
+if [[ -n $respaldo ]]; then conmutador "$respaldo"; fi
+
+# La entrada estable solo cambia si cambia su sistema de archivos (capas); si no, Dokploy no la
+# recrea. Su color de respaldo, por si falta el archivo del volumen, es el que está activo ahora.
+capas() { docker buildx imagetools inspect --format '{{json .Image.RootFS}}' "$REGISTRY/entrada:$1" 2> /dev/null || true; }
+estable_cambio=''
+if [[ $(capas "$VERSION") != "$(capas estable)" ]]; then
+  if [[ -n $(capas estable) ]]; then
+    etiquetar entrada estable estable-anterior
+    estable_cambio=si
+  fi
+  printf 'FROM %s\nENV ACTIVO=%s\n' "$REGISTRY/entrada:$VERSION" "${respaldo:-$nuevo}" |
+    docker buildx build --quiet --push --provenance=false --tag "$REGISTRY/entrada:estable" - > /dev/null
+  log 'Entrada estable actualizada: Dokploy la recreará en este despliegue'
+  resumen "| Entrada estable | actualizada (se recrea una vez) |"
+fi
+# Si la entrada estable cambió y algo falla, se restaura la anterior y se vuelve a desplegar.
+deshacer_estable() {
+  if [[ -n $estable_cambio ]]; then
+    etiquetar entrada estable-anterior estable
+    disparar
+    log 'Entrada estable restaurada'
+  fi
+}
 
 if [[ -z $anterior ]]; then
   # Primer despliegue: ambos colores parten de la misma versión y la entrada apunta a blue.
@@ -78,20 +108,31 @@ if [[ -z $anterior ]]; then
   exit 0
 fi
 
+# Mientras se prepara el candidato, el conmutador mantiene el color actual.
+etiquetar entrada "$VERSION-$respaldo" anterior
+etiquetar entrada anterior activo
 disparar
 if ! esperar "$APP_URL/_candidato/_version" "$nuevo $VERSION"; then
   log "El candidato $nuevo no respondió; la ruta activa sigue en $anterior"
   resumen "| Resultado | candidato sin respuesta, sin conmutar |"
+  deshacer_estable
   exit 1
 fi
 if ! verificar --candidato; then
   log "El candidato no superó la verificación; la ruta activa sigue en $anterior"
   resumen "| Resultado | candidato rechazado, sin conmutar |"
+  deshacer_estable
+  exit 1
+fi
+# Una entrada estable nueva ya sirve la ruta activa: se verifica completa antes de conmutar.
+if [[ -n $estable_cambio ]] && ! verificar; then
+  log "La entrada estable nueva no superó la verificación; se restaura sin conmutar"
+  resumen "| Resultado | entrada estable rechazada, sin conmutar |"
+  deshacer_estable
   exit 1
 fi
 
 log "Candidato verificado; conmutando la entrada a $nuevo"
-etiquetar entrada activo anterior
 conmutacion=$SECONDS
 etiquetar entrada "$VERSION-$nuevo" activo
 disparar
@@ -104,6 +145,7 @@ fi
 fallo=$SECONDS
 log 'Fallo de conmutación: restaurando la ruta anterior'
 etiquetar entrada anterior activo
+if [[ -n $estable_cambio ]]; then etiquetar entrada estable-anterior estable; fi
 disparar
 if esperar "$APP_URL/_version" "$anterior"; then
   log "Ruta restaurada: $anterior (reversión en $((SECONDS - fallo)) s)"
