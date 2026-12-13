@@ -1,0 +1,8 @@
+2026-12-12T22:12:02Z
+poc-cicd-validacion-clientes-1
+2026-12-12T22:12:49Z
+/poc-cicd-validacion-clientes-1 healthy
+{"cliente_id":1,"descripcion":"Cuadernos cuadriculados x10","valor":42500.0,"id":1}
+GET /api/v1/pedidos/1 HTTP 200
+{"nombre":"Papelería El Arrayán","email":"arrayan@example.com","id":1}
+GET /api/v1/clientes/1 HTTP 200

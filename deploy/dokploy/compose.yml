@@ -1,0 +1,106 @@
+# Producción de la prueba de concepto en Dokploy (servicio compose de fuente "raw").
+# El pipeline mueve las etiquetas blue, green y activo en GHCR y llama al webhook del servicio.
+# Dokploy ejecuta "docker compose up -d --pull always" y solo recrea los contenedores cuya imagen cambió.
+# Sin puertos publicados: Traefik de Dokploy entra por los dominios de entrada, grafana y prometheus.
+# empaquetar.py convierte los "configs" de archivo en contenido en línea para el panel.
+
+x-api: &api
+  restart: unless-stopped
+  mem_limit: 192m
+  dns_opt: ["timeout:1", "attempts:1", "no-aaaa"]
+
+x-web: &web
+  restart: unless-stopped
+  mem_limit: 64m
+
+services:
+  clientes-blue:
+    <<: *api
+    image: ${REGISTRY:?}/clientes:blue
+    environment: {APP_COLOR: blue}
+    volumes: [clientes-data:/data]
+    networks: {blue: {aliases: [clientes]}}
+  clientes-green:
+    <<: *api
+    image: ${REGISTRY:?}/clientes:green
+    environment: {APP_COLOR: green}
+    volumes: [clientes-data:/data]
+    networks: {green: {aliases: [clientes]}}
+  pedidos-blue:
+    <<: *api
+    image: ${REGISTRY:?}/pedidos:blue
+    environment: {APP_COLOR: blue, CLIENTES_URL: "http://clientes:8000/api/v1/clientes"}
+    volumes: [pedidos-data:/data]
+    networks: {blue: {aliases: [pedidos]}}
+  pedidos-green:
+    <<: *api
+    image: ${REGISTRY:?}/pedidos:green
+    environment: {APP_COLOR: green, CLIENTES_URL: "http://clientes:8000/api/v1/clientes"}
+    volumes: [pedidos-data:/data]
+    networks: {green: {aliases: [pedidos]}}
+  web-blue:
+    <<: *web
+    image: ${REGISTRY:?}/web:blue
+    environment: {APP_COLOR: blue}
+    networks: [blue, acceso]
+  web-green:
+    <<: *web
+    image: ${REGISTRY:?}/web:green
+    environment: {APP_COLOR: green}
+    networks: [green, acceso]
+  entrada:
+    <<: *web
+    image: ${REGISTRY:?}/entrada:activo
+    networks: [acceso]
+
+  prometheus:
+    image: prom/prometheus:v2.54.1
+    restart: unless-stopped
+    mem_limit: 384m
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --web.config.file=/etc/prometheus/web.yml
+      - --storage.tsdb.retention.time=15d
+    configs:
+      - {source: prometheus, target: /etc/prometheus/prometheus.yml}
+      - {source: prometheus_web, target: /etc/prometheus/web.yml}
+    volumes: [prometheus-data:/prometheus]
+    networks: [blue, green, monitoreo]
+  grafana:
+    image: grafana/grafana:11.2.0
+    restart: unless-stopped
+    mem_limit: 256m
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?}
+      GF_SERVER_ROOT_URL: ${GRAFANA_URL:-}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_AUTH_ANONYMOUS_ENABLED: "false"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /etc/grafana/dashboards/poc-cicd-produccion.json
+      PROMETHEUS_PASSWORD: ${PROMETHEUS_PASSWORD:?}
+    configs:
+      - {source: grafana_datasource, target: /etc/grafana/provisioning/datasources/prometheus.yml}
+      - {source: grafana_dashboards, target: /etc/grafana/provisioning/dashboards/poc-cicd.yml}
+      - {source: grafana_tablero, target: /etc/grafana/dashboards/poc-cicd-produccion.json}
+    volumes: [grafana-data:/var/lib/grafana]
+    networks: [monitoreo]
+
+configs:
+  prometheus: {file: ./prometheus.yml}
+  prometheus_web: {file: ./prometheus-web.yml}
+  grafana_datasource: {file: ./grafana-datasource.yml}
+  grafana_dashboards: {file: ./grafana-dashboards.yml}
+  grafana_tablero: {file: ./poc-cicd-produccion.json}
+
+networks:
+  blue:
+  green:
+  acceso:
+  monitoreo:
+
+volumes:
+  clientes-data:
+  pedidos-data:
+  prometheus-data:
+  grafana-data:

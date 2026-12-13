@@ -1,0 +1,16 @@
+# Datasource de Grafana provisionado: Prometheus de producción.
+apiVersion: 1
+
+datasources:
+  - name: Prometheus
+    uid: prometheus
+    type: prometheus
+    access: proxy
+    url: http://prometheus:9090
+    isDefault: true
+    editable: false
+    # Prometheus exige autenticación básica también en la red interna.
+    basicAuth: true
+    basicAuthUser: revisor
+    secureJsonData:
+      basicAuthPassword: $PROMETHEUS_PASSWORD

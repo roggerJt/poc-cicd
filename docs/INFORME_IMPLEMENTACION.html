@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="es-CO">
+<head>
+<meta charset="utf-8">
+<title>Informe de implementación y validación de la prueba de concepto | UNAD</title>
+<meta name="author" content="Rogger Alberto Jiménez Torres">
+<style>
+@page { size: A4; margin: 0 }
+* { box-sizing: border-box }
+body { margin: 0; background: #e2e8e8; color: #162e3c; font: 11pt/1.38 Georgia, 'Times New Roman', serif; print-color-adjust: exact; -webkit-print-color-adjust: exact }
+section { position: relative; width: 210mm; min-height: 296mm; padding: 15mm 19mm 20mm; margin: 8mm auto; background: white; break-after: page }
+section:last-child { break-after: auto }
+header, footer, h1, h2, h3, table, .route, .kicker { font-family: 'Segoe UI', Arial, sans-serif }
+header, footer { display: flex; justify-content: space-between; align-items: baseline; font-size: 9pt; color: #355668; letter-spacing: .25pt }
+header { border-bottom: 1px solid #9eafb5; padding-bottom: 3mm; margin-bottom: 6mm }
+footer { position: absolute; left: 19mm; right: 19mm; bottom: 11mm; padding-top: 2mm; border-top: 1px solid #bbc9ce }
+header b, .kicker, h3 { color: #006353 }
+h1, h2 { color: #113854; margin: 0 0 4mm; line-height: 1.14; font-size: 20pt; letter-spacing: -.3pt }
+h1 { font-size: 26pt; margin: 9mm 0 5mm }
+h3 { font-size: 12pt; margin: 5mm 0 1mm }
+p { margin: 0 0 2.5mm }
+.kicker { margin: 0; font-size: 10pt; font-weight: bold; letter-spacing: 1.25pt; text-transform: uppercase }
+.subtitle { font-size: 15pt; line-height: 1.3; color: #264f63; margin: 5mm 0 }
+figure { margin: 3mm 0 2mm; break-inside: avoid }
+figcaption, .caption { margin: 0 0 2mm; font-size: 10.7pt; line-height: 1.35 }
+figcaption b, .caption b { display: block }
+img { width: 100%; height: auto; display: block; border: 1px solid #c6d5d7 }
+.note, .source { font-size: 9.5pt; line-height: 1.35; color: #3f515e; margin: 1.6mm 0 }
+.source { padding-top: 2mm; border-top: 1px solid #cfdbdd }
+.split { display: grid; grid-template-columns: 1fr 1fr; gap: 5mm; align-items: start }
+.split figure { margin: 1.5mm 0 }
+.mobile { grid-template-columns: 47mm 1fr; gap: 8mm; align-items: center }
+.route { display: flex; align-items: center; gap: 3mm; margin: 3mm 0; font-size: 10pt; text-align: center }
+.route span { flex: 1; background: #eef5f4; border-top: 2px solid #137566; padding: 3mm 1mm }
+.route small { display: block; font-size: 9pt }
+table { width: 100%; border-collapse: collapse; line-height: 1.36; font-size: 9.8pt; margin: 0 0 3mm }
+th, td { padding: 2mm; text-align: left; vertical-align: top; border-bottom: 1px solid #c6d5d7 }
+th { background: #e9f1f3; color: #103c53; border-top: 1.2px solid #355668 }
+td:first-child { font-weight: 600; white-space: nowrap }
+code { font: .93em Consolas, monospace; overflow-wrap: anywhere }
+pre { background: #f1f5f6; border-left: 2pt solid #137566; padding: 3mm; font: 9.2pt/1.5 Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere }
+a { color: #005b57; text-underline-offset: 2px }
+li { margin-bottom: 2mm } ol { padding-left: 6mm; margin: 3mm 0 }
+@media print { body { background: white } section { margin: 0 } }
+</style>
+</head>
+<body>
+<section>
+<header><b>UNAD · ECBTI</b><span>Maestría en Gestión de Tecnología de Información</span></header>
+<p class="kicker">Proyecto aplicado · Informe de implementación</p>
+<h1>Integración de clientes y pedidos mediante microservicios y CI/CD</h1>
+<p class="subtitle">Propuesta Tecnológica para la Integración de Plataformas Digitales Usando Microservicios y CI/CD en el Contexto de la 4RI</p>
+<p><b>Rogger Alberto Jiménez Torres</b><br>Director: Roberto Mauricio Cárdenas<br>Universidad Nacional Abierta y a Distancia<br>Medellín, 12 de diciembre de 2026</p>
+<h3>Resultado de la implementación</h3>
+<p>Se comprobó que el servicio de Pedidos consulta a Clientes antes de guardar una solicitud. Cuando se detuvo Clientes, se pudieron consultar los pedidos registrados, pero el sistema rechazó los nuevos. En las cinco solicitudes posteriores al ajuste de red, la respuesta tardó menos de dos segundos.</p>
+<p>La verificación se realizó en Docker Desktop con datos sintéticos. Se contrastó con los registros de una ejecución anterior de GitHub Actions. La evidencia disponible permite evaluar la integración de los servicios, pero no establecer cuánto se reduce el tiempo de despliegue en el servidor.</p>
+<h3>Contenido</h3>
+<table><tr><th>Sección</th><th>Páginas</th></tr>
+<tr><td>Arquitectura, contratos y consulta de registros</td><td>2–3</td></tr>
+<tr><td>Registro de pedidos y aislamiento de fallos</td><td>4–5</td></tr>
+<tr><td>Calidad del código, tráfico y monitoreo</td><td>6–7</td></tr>
+<tr><td>Integración continua y conmutación de tráfico</td><td>8</td></tr>
+<tr><td>Evaluación y guía de demostración</td><td>9–10</td></tr>
+<tr><td>Cronología de GitHub Actions y mediciones locales</td><td>11–12</td></tr></table>
+<footer>Informe de implementación y validación <span>1</span></footer>
+</section>
+<section>
+<header><b>01 / Arquitectura</b><span>Objetivo específico 2</span></header>
+<h2>Cómo se relacionan los dos servicios</h2>
+<p>En el proceso seleccionado, un pedido debe corresponder a un cliente existente. El servicio de Clientes administra el nombre y el correo electrónico. El de Pedidos conserva el identificador del cliente, la descripción y el valor. Cada servicio dispone de su propia base SQLite. Pedidos consulta la API de Clientes sin acceder a su base de datos.</p>
+<figure><figcaption><b>Figura 1</b><i>Recorrido de una solicitud de registro de pedido</i></figcaption>
+<div class="route"><span><b>Navegador</b><small>Crear pedido</small></span>→<span><b>Web / Nginx</b><small>POST /pedidos</small></span>→<span><b>Pedidos</b><small>Valida los datos</small></span>→<span><b>Clientes</b><small>Busca el ID</small></span></div>
+<p class="note"><i>Nota.</i> Elaboración propia a partir de la configuración de Docker Compose y de las rutas de FastAPI. Se omite el prefijo <code>/api/v1</code> en el esquema. Pedidos guarda el registro solo si Clientes confirma el identificador.</p></figure>
+<p>El navegador se comunica con Nginx en un único origen. En la red interna, Pedidos consulta directamente a Clientes. Esta implementación sustituye el paso por Kong previsto en el diseño inicial. El control de tráfico se aplica por dirección IP; no se implementó autenticación por clave de API.</p>
+<div class="split">
+<figure><figcaption><b>Figura 2</b><i>Operaciones del servicio de Clientes</i></figcaption><img src="evidencias/api-clientes.png" alt="Swagger de Clientes: salud, disponibilidad, creación, listado y consulta por identificador."><p class="note"><i>Nota.</i> Captura propia, 12 de diciembre de 2026. Puerto local 8101.</p></figure>
+<figure><figcaption><b>Figura 3</b><i>Operaciones del servicio de Pedidos</i></figcaption><img src="evidencias/api-pedidos.png" alt="Swagger de Pedidos: salud, disponibilidad, creación, listado y consulta por identificador."><p class="note"><i>Nota.</i> Captura propia, 12 de diciembre de 2026. Puerto local 8102.</p></figure>
+</div>
+<h3>Condiciones de la verificación</h3>
+<p>Se utilizaron Docker Desktop con motor 29.7.2, Compose 5.4.0, Python 3.12 y FastAPI. La aplicación local conserva las bases entre arranques. Para ensayar fallos se usó otra instancia, sin las bases persistentes y sin carga automática de datos. Las pruebas de conmutación se ejecutaron en una tercera instancia.</p>
+<footer>Prueba de concepto · Integración de plataformas <span>2</span></footer>
+</section>
+<section>
+<header><b>02 / Demostración</b><span>Consulta y persistencia</span></header>
+<h2>De la ficha del cliente al pedido</h2>
+<p>La consulta de Café Luma permitió identificar los dos pedidos asociados. Al abrir «Torta de chocolate» en la vista móvil se conservaron el nombre del cliente, el número de pedido y el valor de $12.000. Los identificadores corresponden a esta base local y pueden variar entre instalaciones.</p>
+<figure><figcaption><b>Figura 4</b><i>Resultado de la búsqueda de Café Luma y pedidos asociados</i></figcaption><img src="evidencias/busqueda-local.png" alt="El resultado filtrado identifica a Café Luma, cliente 9, con los pedidos 17 y 16." style="width:66%;margin:auto"><p class="note"><i>Nota.</i> Captura propia, 12 de diciembre de 2026. Solo se muestra la ficha del negocio ficticio seleccionado.</p></figure>
+<div class="split mobile">
+<figure><figcaption><b>Figura 5</b><i>Consulta en vista móvil</i></figcaption><img src="evidencias/ficha-movil.png" alt="Pedido 17 por 12.000 pesos, asociado al cliente 9." style="width:79%;margin:auto"><p class="note"><i>Nota.</i> Captura propia, 12 de diciembre de 2026.</p></figure>
+<div><h3>Verificación de la carga inicial</h3><p>La base ya contenía un cliente y un pedido. En el primer arranque, el proceso de carga agregó ocho clientes y dieciséis pedidos. Al ejecutarse de nuevo no creó registros.</p><p>El total fue de nueve clientes y diecisiete pedidos. La huella SHA-256 de ambas colecciones se mantuvo después del ajuste de red. Esa comparación permite comprobar la conservación del contenido, no solo del número de filas.</p><p class="source">Fuente: <code>estado-local.txt</code> y <code>pruebas-semilla.txt</code>. La carga de demostración se excluyó de la integración continua y del servidor.</p></div></div>
+<footer>Prueba de concepto · Datos sintéticos <span>3</span></footer>
+</section>
+<section>
+<header><b>03 / Integración</b><span>Ensayo con bases temporales</span></header>
+<h2>Registro de pedidos y control de duplicados</h2>
+<p>Se registró la Papelería El Arrayán en una instancia vacía. Al repetir el correo electrónico, Clientes respondió con el código HTTP 409. El primer registro conservó el identificador 1. Con ese identificador se creó un pedido de diez cuadernos por $42.500.</p>
+<div class="split">
+<figure><figcaption><b>Figura 6</b><i>Rechazo del correo ya registrado</i></figcaption><img src="evidencias/correo-duplicado.png" alt="El formulario informa que el correo ya está registrado."><p class="note"><i>Nota.</i> Captura propia, 12 de diciembre de 2026.</p></figure>
+<figure><figcaption><b>Figura 7</b><i>Selección del cliente y valor del pedido</i></figcaption><img src="evidencias/crear-pedido.png" alt="Formulario de pedido de diez cuadernos para la Papelería El Arrayán."><p class="note"><i>Nota.</i> Captura propia, 12 de diciembre de 2026.</p></figure>
+</div>
+<figure><figcaption><b>Figura 8</b><i>Confirmación del pedido y relación con el cliente</i></figcaption><img src="evidencias/pedido-confirmado.png" alt="La aplicación confirma el pedido 1 y muestra el cliente y el valor almacenados." style="width:60%;margin:auto"><p class="note"><i>Nota.</i> Captura propia, 12 de diciembre de 2026. Los registros de esta instancia no se suman a los que se presentan en la figura 4.</p></figure>
+<p>Nginx registró las respuestas 201, 409 y 201, respectivamente. En la prueba de integración, la API rechazó con el código 422 tanto un cliente inexistente como un pedido de valor cero.</p>
+<p class="source">Fuentes: <code>accesos-web.txt</code> e <code>integracion.txt</code>. El identificador de petición permite cotejar la respuesta con el registro de entrada; no constituye una traza distribuida.</p>
+<footer>Prueba de concepto · Operación de negocio <span>4</span></footer>
+</section>
+<section>
+<header><b>04 / Aislamiento de fallos</b><span>Anexo C · Prueba V5</span></header>
+<h2>Qué ocurrió al detener Clientes</h2>
+<p>Se detuvo el contenedor de Clientes después de crear un pedido. La interfaz mantuvo la consulta de Pedidos y deshabilitó los formularios que dependían del servicio detenido. Para comprobar el comportamiento de la API se enviaron solicitudes de creación directamente a la ruta web de Pedidos.</p>
+<div class="split">
+<figure><figcaption><b>Figura 9</b><i>Consulta durante la interrupción</i></figcaption><img src="evidencias/aislamiento.png" alt="Clientes figura sin conexión, mientras el pedido existente sigue visible."><p class="note"><i>Nota.</i> Captura propia, 12 de diciembre de 2026.</p></figure>
+<figure><figcaption><b>Figura 10</b><i>Consulta después del reinicio</i></figcaption><img src="evidencias/recuperacion.png" alt="Al recuperar la conexión vuelve a mostrarse la ficha de la papelería."><p class="note"><i>Nota.</i> Captura propia, 12 de diciembre de 2026.</p></figure>
+</div>
+<h3>Tiempo de respuesta observado</h3>
+<p>En la primera medición, Pedidos rechazó las tres solicitudes, pero ninguna cumplió el límite previsto. Cada respuesta tardó cerca de cuatro segundos. Para el segundo ensayo se limitó la consulta DNS de Pedidos a un intento de un segundo en la red IPv4 del laboratorio. Esta consulta permite localizar el servicio de Clientes por su nombre interno.</p>
+<p class="caption"><b>Tabla 1</b><i>Tiempo desde el envío de la solicitud hasta la lectura completa de la respuesta</i></p>
+<table><tr><th>Configuración</th><th>Respuestas</th><th>Mediana</th><th>Máximo</th><th>503 en &lt; 2 s</th></tr>
+<tr><td>Inicial</td><td>3 de 3 con 503</td><td>3.989,255 ms</td><td>4.028,624 ms</td><td>0 de 3</td></tr>
+<tr><td>DNS ajustado</td><td>5 de 5 con 503</td><td>1.018,967 ms</td><td>1.039,777 ms</td><td>5 de 5</td></tr></table>
+<p class="note"><i>Nota.</i> Elaboración propia. Solicitudes consecutivas en el puerto 18100, con reloj monotónico. Se mantuvieron las mismas imágenes. En cada serie se verificó que el listado de pedidos no cambiara.</p>
+<p>Al restablecer Clientes, la prueba completa de integración volvió a pasar. El resultado de V5 se limita a la interrupción ensayada. No establece un tiempo máximo para cualquier fallo de red.</p>
+<p class="source">Fuentes: <code>v5-aislamiento.txt</code>, <code>v5-dns-ipv4.txt</code>, <code>reinicio.txt</code> y <code>v5-restablecimiento.txt</code>.</p>
+<footer>Prueba de concepto · Medición local <span>5</span></footer>
+</section>
+<section>
+<header><b>05 / Verificación</b><span>Controles de calidad y de tráfico</span></header>
+<h2>Pruebas automatizadas y cobertura</h2>
+<p>Se ejecutaron 22 pruebas de las API y seis del proceso de carga de datos. Las 28 finalizaron correctamente. La prueba de integración, realizada por separado, utilizó solicitudes HTTP reales a la web y a los dos servicios en contenedores.</p>
+<p class="caption"><b>Tabla 2</b><i>Resultados por componente en Python 3.12.16</i></p>
+<table><tr><th>Componente</th><th>Pruebas aprobadas</th><th>Líneas ejecutadas</th><th>Líneas y ramas</th></tr>
+<tr><td>Clientes</td><td>9 de 9</td><td>89 de 91 (97,80 %)</td><td>97,85 %</td></tr>
+<tr><td>Pedidos</td><td>13 de 13</td><td>113 de 116 (97,41 %)</td><td>97,58 %</td></tr>
+<tr><td>Carga de datos</td><td>6 de 6</td><td>Sin medición</td><td>Sin medición</td></tr></table>
+<p class="note"><i>Nota.</i> Elaboración propia a partir de <code>pruebas-api.txt</code> y <code>pruebas-semilla.txt</code>. La última columna incorpora 2 de 2 ramas en Clientes y 8 de 8 en Pedidos. La cobertura se calcula sobre el código de cada API, no sobre la interfaz ni sobre todo el repositorio.</p>
+<p>Ambas API superaron el umbral del 80 %. Ruff aprobó las comprobaciones de estilo y formato. Bandit no informó hallazgos de severidad media o alta. En las dos ejecuciones de pytest, Starlette advirtió sobre el uso de <code>httpx</code> en el cliente de pruebas. La advertencia no impidió la ejecución.</p>
+<h3>Control de tráfico por dirección IP</h3>
+<p>Se enviaron 121 consultas consecutivas al listado de pedidos desde una misma dirección. Nginx aceptó 31 y rechazó 90 con el estado HTTP 429. El primer rechazo correspondió a la solicitud 32. Cada respuesta tuvo un identificador distinto.</p>
+<p>La ráfaga duró 0,316 segundos. La configuración admite 120 solicitudes por minuto en promedio y una ráfaga adicional de 30. El ensayo comprueba el rechazo ante una concentración de solicitudes, no una capacidad sostenida de atención ni una cuota individual por usuario.</p>
+<p>El protocolo original de V4 especificaba una clave de API. Puesto que la implementación utiliza la dirección IP, se presenta este resultado como una adaptación de la prueba, sin dar por verificado el criterio original.</p>
+<p class="source">Fuentes: <code>v4-limite-ip.txt</code>, <code>web/nginx.conf</code> y <code>tests/smoke/integracion.py</code>.</p>
+<footer>Prueba de concepto · Calidad y límites de interpretación <span>6</span></footer>
+</section>
+<section>
+<header><b>06 / Observabilidad</b><span>Laboratorio persistente</span></header>
+<h2>Estado y actividad de los microservicios</h2>
+<p>Prometheus consultó la ruta <code>/metrics</code> de cada servicio a intervalos de cinco segundos. Al momento de la verificación, ambos objetivos respondían. Este dato corresponde a la consulta de métricas; por sí solo no indica que un pedido pueda registrarse.</p>
+<figure><figcaption><b>Figura 11</b><i>Objetivos de Clientes y Pedidos en Prometheus</i></figcaption><img src="evidencias/objetivos.png" alt="Prometheus presenta dos objetivos activos de dos configurados."><p class="note"><i>Nota.</i> Captura propia, 12 de diciembre de 2026. La consulta <code>up</code> devolvió 1 para cada servicio.</p></figure>
+<figure><figcaption><b>Figura 12</b><i>Disponibilidad, tráfico, errores HTTP y latencia en Grafana</i></figcaption><img src="evidencias/tablero.png" alt="Cuatro paneles de Grafana para la última media hora del laboratorio local." style="width:94%;margin:auto"><p class="note"><i>Nota.</i> Captura propia, 12 de diciembre de 2026. Las series corresponden a la instancia local persistente. La caída intencional de Clientes y la conmutación se realizaron en otras redes.</p></figure>
+<p>La consulta anónima del tablero quedó limitada a lectura. La solicitud de configuración administrativa respondió con el estado 403. No se habilitó acceso público a los paneles.</p>
+<p class="source">Fuente: <code>estado-local.txt</code>. La versión del laboratorio utiliza Prometheus 3.17.0 y Grafana 13.4.0. Las figuras no corresponden a la supervisión de un servidor remoto.</p>
+<footer>Prueba de concepto · Monitoreo local <span>7</span></footer>
+</section>
+<section>
+<header><b>07 / Entrega de software</b><span>Objetivo específico 3</span></header>
+<h2>Integración continua y cambio de versión</h2>
+<p>En la <a href="https://github.com/roggerJt/poc-cicd/actions/runs/49018004526">ejecución 49018004526 de GitHub Actions</a>, correspondiente al commit <code>d3c874d</code>, los dos trabajos de calidad terminaron correctamente. La integración se detuvo por falta de permiso de ejecución de un script de Kong. Los dos trabajos de construcción se iniciaron. GitHub no encontró la versión solicitada de la acción de Trivy. El trabajo de Clientes falló y el de Pedidos se canceló. El despliegue se omitió.</p>
+<p>En la revisión del flujo se retiró esa dependencia de Kong y se fijaron las acciones por identificador de revisión. La integración se ejecuta después de la calidad y antes de construir las tres imágenes. Se comprobó la configuración localmente con <code>actionlint</code>. Falta comprobar esta revisión en GitHub Actions.</p>
+<div class="route"><span><b>Calidad</b><small>Dos API</small></span>→<span><b>Integración</b><small>Web y API</small></span>→<span><b>Construcción</b><small>Tres imágenes</small></span>→<span><b>Despliegue</b><small>Condicionado</small></span></div>
+<p class="note">Secuencia prevista en el flujo revisado. La publicación en GHCR requiere un envío a <code>main</code>. El despliegue por SSH requiere, a su vez, habilitación expresa y acceso al entorno de producción.</p>
+<h3>Ensayo local de conmutación y recuperación</h3>
+<p>Con la ruta azul activa se registró la Imprenta del Parque. Para probar la restauración se limitó a 1.024 bytes la recepción del HTML en el cliente de verificación. Al comprobar la ruta verde, <code>curl</code> terminó con código 63. El script restauró la ruta azul y se pudo consultar el mismo cliente.</p>
+<div class="split">
+<figure><figcaption><b>Figura 13</b><i>Consulta posterior al cambio a verde</i></figcaption><img src="evidencias/tras-conmutacion.png" alt="La Imprenta del Parque conserva su ficha y tiene un nuevo pedido de afiches."><p class="note"><i>Nota.</i> Captura propia, 12 de diciembre de 2026. La ruta activa se verificó mediante <code>/_version</code>.</p></figure>
+<div><p>En el segundo intento, sin el límite de recepción, quedó activa la ruta verde. Se consultó el cliente y se registró un pedido por $18.500. El servicio respondió con el estado 201.</p><p>Las dos rutas utilizaron las mismas imágenes y compartieron los volúmenes de datos. El ensayo comprobó la restauración del tráfico, no la reversión de escrituras ni el cambio entre dos versiones de código.</p></div>
+</div>
+<p class="source">Fuentes: <code>actions-49018004526.txt</code> y <code>conmutacion.txt</code>. La página 11 presenta el registro de GitHub. El identificador del ensayo local se obtuvo del índice de archivos de los tres componentes; no es un commit publicado.</p>
+<footer>Prueba de concepto · Registro de ejecución y ensayo local <span>8</span></footer>
+</section>
+<section>
+<header><b>08 / Evaluación</b><span>Anexo C · Resultados y limitaciones</span></header>
+<h2>Alcance de los resultados</h2>
+<p class="caption"><b>Tabla 3</b><i>Contraste con las pruebas de validación del trabajo de grado</i></p>
+<table><tr><th>Prueba</th><th>Resultado al corte</th></tr>
+<tr><td>V1 · Ejecución completa</td><td>No acreditada. Pasaron los trabajos de calidad de una ejecución previa, pero no hubo entrega en el servidor.</td></tr>
+<tr><td>V2 · Bloqueo de cambios</td><td>No verificada. Falta una solicitud de integración detenida por una prueba fallida.</td></tr>
+<tr><td>V3 · Reversión</td><td>Parcial. Se recuperó la ruta anterior en el laboratorio, sin cambio entre commits.</td></tr>
+<tr><td>V4 · Límite de tráfico</td><td>Adaptada. Se obtuvieron 90 respuestas 429 por IP. No se probó una cuota por clave.</td></tr>
+<tr><td>V5 · Aislamiento</td><td>Cumplida localmente tras el ajuste. Las cinco respuestas 503 tardaron menos de dos segundos.</td></tr>
+<tr><td>V6 · Línea base manual</td><td>Sin muestra. Se requieren al menos diez despliegues manuales comparables.</td></tr>
+<tr><td>V7 · Modelo automatizado</td><td>Sin muestra. Se requieren al menos diez despliegues por el flujo automatizado.</td></tr></table>
+<p class="note"><i>Nota.</i> Elaboración propia a partir de la tabla 17 del trabajo de grado. La numeración de tablas y figuras de este informe es independiente de la del documento principal.</p>
+<h3>Relación con las evidencias E1 a E18</h3>
+<p>Se dispone de los registros de calidad y seguridad de la ejecución anterior (E3 y E4). El repositorio es privado y falta la captura de la rama de entrega (E1). La prueba de integración local, la restauración de la ruta y las capturas de monitoreo aportan antecedentes para E7, E10, E14 y E15, pero no reemplazan los registros del entorno remoto.</p>
+<p>Faltan la ejecución completa, el escaneo y la publicación de imágenes, el despliegue y la prueba de bloqueo (E2, E5, E6, E8 y E9). Tampoco se acreditan el servidor, la versión activa, el historial, las mediciones manuales ni los costos (E11–E13 y E16–E18).</p>
+<p>El anexo C especifica Azure como destino. La alternativa prevista es un servidor administrado con Dokploy. Aún no se ha verificado el despliegue ni el dominio. El cambio de entorno debe quedar documentado antes de evaluar el tercer objetivo específico.</p>
+<h3>Conclusión</h3>
+<p>Se implementó la integración entre los dos microservicios y se comprobó que una interrupción de Clientes impide registrar pedidos sin validar su titular. La cobertura de ambas API superó el criterio previsto. Con los datos disponibles no se puede determinar si el despliegue automatizado reduce la mediana del tiempo en un 50 % o si la tasa de fallo se mantiene en el 15 % o menos. No se diligenció la tabla 9 del trabajo de grado con tiempos del laboratorio.</p>
+<footer>Informe de implementación · Corte al 12 de diciembre de 2026 <span>9</span></footer>
+</section>
+<section>
+<header><b>Anexo / Demostración</b><span>Procedimiento de consulta</span></header>
+<h2>Cómo reproducir la demostración</h2>
+<p>Los clientes y pedidos de la demostración son ficticios. Los tiempos y resultados provienen de las pruebas realizadas. Las figuras y los registros de <code>Evidencias_UNAD.zip</code> se pueden consultar sin conexión a GitHub. Para ejecutar la aplicación se requiere el código de la revisión y Docker Desktop en modo Linux.</p>
+<h3>1. Iniciar el entorno local</h3>
+<p>Desde la carpeta del repositorio, en PowerShell, ejecute:</p>
+<pre>$env:COMPOSE_DISABLE_ENV_FILE = '1'
+docker compose -f docker-compose.local.yml `
+  -f docker-compose.observability.yml up -d --build --wait</pre>
+<p>La primera construcción requiere acceso a los registros de imágenes y paquetes. El proceso <code>seed</code> termina con código 0 cuando completa la carga. Si ya hay registros, el número total puede ser distinto del que muestran las figuras.</p>
+<h3>2. Mostrar la relación entre el cliente y el pedido</h3>
+<ol><li>Abra <code>http://127.0.0.1:8100</code>. En Clientes, busque «Café Luma» y seleccione la ficha.</li><li>Abra el pedido «Torta de chocolate». Compruebe el valor y vuelva al cliente desde la ficha. El vínculo corresponde al identificador que comparten los dos registros.</li><li>En <code>http://127.0.0.1:8101/docs</code> y <code>http://127.0.0.1:8102/docs</code>, ubique las operaciones de consulta por identificador. Compare los contratos de las figuras 2 y 3.</li></ol>
+<h3>3. Explicar qué se conserva durante un fallo</h3>
+<p>Compare las figuras 9 y 10 con la tabla 1. Muestre el listado de pedidos antes y después del rechazo. La consulta queda disponible porque Pedidos accede a su propia base. El registro de un pedido nuevo depende de la consulta a Clientes. No es necesario detener la aplicación durante la exposición.</p>
+<h3>4. Consultar el monitoreo y cerrar</h3>
+<p>Abra <code>http://127.0.0.1:9090/targets</code> y el tablero «PoC local - clientes y pedidos» en <code>http://127.0.0.1:3100</code>. Los paneles de tráfico y latencia necesitan solicitudes y varias muestras. Para detener los servicios sin eliminar las bases:</p>
+<pre>docker compose -f docker-compose.local.yml `
+  -f docker-compose.observability.yml stop</pre>
+<p class="source">Fuentes primarias: trabajo de grado, capítulos 6 a 8 y anexo C; código de la prueba de concepto; registros de Docker Desktop y GitHub Actions del 12 de diciembre de 2026. Los archivos de texto conservan las marcas de tiempo en UTC.</p>
+<footer>Universidad Nacional Abierta y a Distancia <span>10</span></footer>
+</section>
+<section>
+<header><b>Anexo / Integración continua</b><span>GitHub Actions · 12 de diciembre de 2026</span></header>
+<h2>En qué punto se detuvo la ejecución</h2>
+<p>El flujo del commit <code>d3c874d</code> en <code>main</code> comenzó a las 19:44:55 UTC y terminó a las 19:45:35 UTC. Los 40 segundos corresponden al flujo fallido. El despliegue no se inició.</p>
+<figure><figcaption><b>Figura 14</b><i>Resumen de la ejecución 49018004526 en la rama principal</i></figcaption><img src="evidencias/acciones-49018004526.png" alt="GitHub muestra Failure, 40 segundos y tres artefactos. La integración y la construcción de Clientes fallaron. El despliegue se omitió." style="width:74%;margin:auto"><p class="note"><i>Nota.</i> Captura del autor con recorte y cuenta oculta. Versión previa a los ajustes de la página 8.</p></figure>
+<figure><figcaption><b>Figura 15</b><i>Intervalos y resultados de los trabajos de GitHub Actions</i></figcaption><img src="evidencias/cronologia-actions.svg" alt="Ambos trabajos de calidad duraron 26 s en paralelo. Integración falló a los 8 s de iniciarse. La construcción de Clientes falló tras 3 s y la de Pedidos se canceló tras 2 s."><p class="note"><i>Nota.</i> Elaboración propia con los registros de GitHub CLI. Las barras se superponen en el tiempo; no corresponde sumar sus duraciones. La ausencia de barra indica que el trabajo se omitió.</p></figure>
+<p>Los reportes de pruebas registraron 9 aprobaciones en Clientes y 13 en Pedidos. La cobertura combinada fue de 97,85 % y 97,58 %, respectivamente. Se verificaron las huellas SHA-256 de los tres archivos descargados. El registro de integración <code>compose.log</code> estaba vacío.</p>
+<p class="source">Fuentes: <code>acciones-49018004526.json</code>, <code>actions-49018004526.txt</code> y <a href="https://github.com/roggerJt/poc-cicd/actions/runs/49018004526">registro privado en GitHub</a>.</p>
+<footer>Integración continua · Ejecución sin despliegue <span>11</span></footer>
+</section>
+<section>
+<header><b>Anexo / Medición local</b><span>Docker Desktop · 12 de diciembre de 2026</span></header>
+<h2>Tiempos de consulta y de rechazo</h2>
+<p>En cada ronda se consultó primero Clientes y luego Pedidos, con un segundo de pausa entre rondas. El reloj monotónico midió desde el inicio de cada solicitud en el puerto 8100 hasta la lectura completa de la respuesta. Se abrió una conexión por solicitud.</p>
+<figure><figcaption><b>Figura 16</b><i>Tiempo de consulta de los listados en el laboratorio persistente</i></figcaption><img src="evidencias/consultas-locales.svg" alt="Doce pares de consultas. Las medianas fueron de 8,14 ms para Clientes y 15,53 ms para Pedidos. Todas respondieron con estado 200."><p class="note"><i>Nota.</i> Elaboración propia a partir de <code>consultas-locales.csv</code>. Las medianas fueron de 8,14 ms para el listado de nueve clientes y 15,53 ms para el de diecisiete pedidos. No se indujo carga concurrente.</p></figure>
+<p>Nginx confirmó las 24 consultas por identificador y estado HTTP 200. Entre las 23:17:48 y las 23:18:04 UTC, Prometheus pasó de 15 a 27 consultas de Clientes y de 4 a 16 de Pedidos.</p>
+<figure><figcaption><b>Figura 17</b><i>Duración de los rechazos de pedidos durante la interrupción de Clientes (V5)</i></figcaption><img src="evidencias/rechazos-v5.svg" alt="Las tres respuestas iniciales superaron dos segundos. Tras ajustar el DNS, las cinco tardaron menos de dos segundos."><p class="note"><i>Nota.</i> Elaboración propia con <code>v5-aislamiento.txt</code> y <code>v5-dns-ipv4.txt</code> (puerto 18100). Cada barra representa un rechazo HTTP 503. La línea discontinua marca el límite de dos segundos.</p></figure>
+<p>Estas mediciones describen solicitudes HTTP, no despliegues en el servidor.</p>
+<p class="source">Contraste de la figura 16: <code>accesos-consultas.txt</code> y <code>prometheus-consultas.json</code>.</p>
+<footer>Prueba de concepto · Consultas y aislamiento de fallos <span>12</span></footer>
+</section>
+</body>
+</html>

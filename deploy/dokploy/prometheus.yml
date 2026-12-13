@@ -1,0 +1,21 @@
+# Scrape de producción blue-green. El color que no esté desplegado aparecerá caído (up=0): es lo esperado.
+# La etiqueta "despliegue" evita colisionar con la etiqueta "color" que emiten las métricas de la aplicación.
+global:
+  scrape_interval: 10s
+  scrape_timeout: 8s
+  evaluation_interval: 10s
+
+scrape_configs:
+  - job_name: microservicios
+    metrics_path: /metrics
+    static_configs:
+      - targets:
+          - clientes-blue:8000
+          - pedidos-blue:8000
+        labels:
+          despliegue: blue
+      - targets:
+          - clientes-green:8000
+          - pedidos-green:8000
+        labels:
+          despliegue: green

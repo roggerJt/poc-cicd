@@ -1,0 +1,18 @@
+{
+  "entorno": "Docker Desktop · poc-cicd-local",
+  "consulta_promql": "http_requests_total{job=\"microservicios\",color=\"local\",method=\"GET\",route=~\"/api/v1/(clientes|pedidos)\",status=\"200\"}",
+  "antes": {
+    "utc": "2026-12-12T23:17:48.778+00:00",
+    "pedidos": 4,
+    "clientes": 15
+  },
+  "despues": {
+    "utc": "2026-12-12T23:18:04.182+00:00",
+    "pedidos": 16,
+    "clientes": 27
+  },
+  "incremento": {
+    "clientes": 12,
+    "pedidos": 12
+  }
+}

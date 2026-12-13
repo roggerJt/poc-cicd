@@ -1,0 +1,13 @@
+# Scrape del laboratorio local, sin Kong. El timeout queda por debajo del intervalo.
+global:
+  scrape_interval: 5s
+  scrape_timeout: 4s
+  evaluation_interval: 5s
+
+scrape_configs:
+  - job_name: microservicios
+    metrics_path: /metrics
+    static_configs:
+      - targets:
+          - clientes:8000
+          - pedidos:8000

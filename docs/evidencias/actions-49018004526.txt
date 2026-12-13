@@ -1,0 +1,15 @@
+2026-12-12T22:08:22Z
+{"conclusion":"failure","createdAt":"2026-12-12T19:44:55Z","event":"push","headBranch":"main","headSha":"d3c874d703766b01c952960909dfba6db0354823","jobs":[{"conclusion":"success","databaseId":150772636007,"name":"Calidad y seguridad (clientes)"},{"conclusion":"success","databaseId":150772636192,"name":"Calidad y seguridad (pedidos)"},{"conclusion":"failure","databaseId":150772797507,"name":"Integración extremo a extremo y DAST"},{"conclusion":"cancelled","databaseId":150772797574,"name":"Construcción y escaneo de imagen (pedidos)"},{"conclusion":"failure","databaseId":150772797813,"name":"Construcción y escaneo de imagen (clientes)"},{"conclusion":"skipped","databaseId":150772855406,"name":"Despliegue blue-green"}],"updatedAt":"2026-12-12T19:45:35Z","url":"https://github.com/roggerJt/poc-cicd/actions/runs/49018004526"}
+
+Extractos de los trabajos (gh run view 49018004526 --log):
+Calidad y seguridad (clientes) | UNKNOWN STEP | Total coverage: 97.85%
+Calidad y seguridad (clientes) | UNKNOWN STEP | 9 passed, 1 warning in 0.43s
+Calidad y seguridad (clientes) | UNKNOWN STEP | No issues identified.
+Calidad y seguridad (clientes) | UNKNOWN STEP | No known vulnerabilities found
+Calidad y seguridad (pedidos) | UNKNOWN STEP | Total coverage: 97.58%
+Calidad y seguridad (pedidos) | UNKNOWN STEP | 13 passed, 1 warning in 0.48s
+Calidad y seguridad (pedidos) | UNKNOWN STEP | No issues identified.
+Calidad y seguridad (pedidos) | UNKNOWN STEP | No known vulnerabilities found
+Integración extremo a extremo y DAST | UNKNOWN STEP | render_kong.sh: Permission denied
+Construcción y escaneo de imagen (pedidos) | UNKNOWN STEP | unable to find version `0.28.0`
+Construcción y escaneo de imagen (clientes) | UNKNOWN STEP | unable to find version `0.28.0`

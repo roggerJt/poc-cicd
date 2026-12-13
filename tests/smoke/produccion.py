@@ -1,0 +1,75 @@
+#!/usr/bin/env python3
+"""Verificación de una versión publicada.
+
+Uso:
+  python3 tests/smoke/produccion.py https://dominio            # ruta activa, incluye una escritura
+  python3 tests/smoke/produccion.py https://dominio --candidato # color inactivo, solo lectura
+"""
+
+import json
+import re
+import sys
+import uuid
+from urllib.error import HTTPError, URLError
+from urllib.request import Request, urlopen
+
+TIEMPO = 10
+
+
+def fallar(mensaje):
+    print(f"VERIFICACION FALLIDA: {mensaje}", file=sys.stderr)
+    raise SystemExit(1)
+
+
+def pedir(base, metodo, ruta, estado, cuerpo=None):
+    datos = json.dumps(cuerpo).encode() if cuerpo is not None else None
+    req = Request(base + ruta, data=datos, method=metodo)
+    if datos is not None:
+        req.add_header("Content-Type", "application/json")
+    try:
+        with urlopen(req, timeout=TIEMPO) as resp:  # noqa: S310 - el esquema se valida en main()
+            codigo, raw = resp.status, resp.read()
+    except HTTPError as exc:
+        codigo, raw = exc.code, exc.read()
+    except (URLError, OSError) as exc:
+        fallar(f"{metodo} {ruta}: {exc}")
+    if codigo != estado:
+        fallar(f"{metodo} {ruta}: se esperaba {estado} y llegó {codigo}")
+    print(f"{metodo} {ruta} -> {codigo}")
+    if ruta.startswith(("/api/", "/_candidato/api/")):
+        try:
+            return json.loads(raw.decode())
+        except (UnicodeDecodeError, json.JSONDecodeError):
+            fallar(f"{metodo} {ruta}: la respuesta no es JSON")
+    return raw
+
+
+def main():
+    args = sys.argv[1:]
+    candidato = "--candidato" in args
+    urls = [a for a in args if a != "--candidato"]
+    if len(urls) != 1 or not re.fullmatch(r"https?://[A-Za-z0-9.-]+(:[0-9]+)?", urls[0]):
+        fallar("uso: produccion.py https://dominio [--candidato]")
+    base, prefijo = urls[0], "/_candidato" if candidato else ""
+
+    if b"Clientes y pedidos" not in pedir(base, "GET", f"{prefijo}/", 200):
+        fallar("la página principal no contiene 'Clientes y pedidos'")
+    for coleccion in ("clientes", "pedidos"):
+        if not isinstance(pedir(base, "GET", f"{prefijo}/api/v1/{coleccion}", 200), list):
+            fallar(f"/api/v1/{coleccion} no devolvió una lista")
+    if candidato:
+        print("VERIFICACION CANDIDATO OK")
+        return
+
+    sufijo = uuid.uuid4().hex[:10]
+    cliente_in = {"nombre": f"Verificación {sufijo}", "email": f"verificacion-{sufijo}@example.com"}
+    cliente = pedir(base, "POST", "/api/v1/clientes", 201, cliente_in)
+    pedido_in = {"cliente_id": cliente.get("id"), "descripcion": f"pedido de verificación {sufijo}", "valor": 1.0}
+    pedido = pedir(base, "POST", "/api/v1/pedidos", 201, pedido_in)
+    if pedir(base, "GET", f"/api/v1/pedidos/{pedido.get('id')}", 200) != pedido:
+        fallar("el pedido consultado no coincide con el registrado")
+    print("PRODUCCION OK")
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,138 @@
+{
+  "id": 49018004526,
+  "html_url": "https://github.com/roggerJt/poc-cicd/actions/runs/49018004526",
+  "path": ".github/workflows/ci-cd.yml",
+  "run_number": 1,
+  "run_attempt": 1,
+  "head_branch": "main",
+  "head_sha": "d3c874d703766b01c952960909dfba6db0354823",
+  "event": "push",
+  "status": "completed",
+  "conclusion": "failure",
+  "created_at": "2026-12-12T19:44:55Z",
+  "run_started_at": "2026-12-12T19:44:55Z",
+  "updated_at": "2026-12-12T19:45:35Z",
+  "commit_ts": "2026-12-12T19:44:29Z",
+  "consulta_utc": "2026-12-12T23:08:42+00:00",
+  "fuente": "GitHub CLI · gh api · roggerJt/poc-cicd",
+  "ciclo_s": 40,
+  "jobs": [
+    {
+      "id": 150772636007,
+      "name": "Calidad y seguridad (clientes)",
+      "conclusion": "success",
+      "html_url": "https://github.com/roggerJt/poc-cicd/actions/runs/49018004526/job/150772636007",
+      "inicio_utc": "2026-12-12T19:44:58Z",
+      "fin_utc": "2026-12-12T19:45:24Z",
+      "duracion_s": 26
+    },
+    {
+      "id": 150772636192,
+      "name": "Calidad y seguridad (pedidos)",
+      "conclusion": "success",
+      "html_url": "https://github.com/roggerJt/poc-cicd/actions/runs/49018004526/job/150772636192",
+      "inicio_utc": "2026-12-12T19:44:58Z",
+      "fin_utc": "2026-12-12T19:45:24Z",
+      "duracion_s": 26
+    },
+    {
+      "id": 150772797507,
+      "name": "Integración extremo a extremo y DAST",
+      "conclusion": "failure",
+      "html_url": "https://github.com/roggerJt/poc-cicd/actions/runs/49018004526/job/150772797507",
+      "inicio_utc": "2026-12-12T19:45:26Z",
+      "fin_utc": "2026-12-12T19:45:34Z",
+      "duracion_s": 8
+    },
+    {
+      "id": 150772797574,
+      "name": "Construcción y escaneo de imagen (pedidos)",
+      "conclusion": "cancelled",
+      "html_url": "https://github.com/roggerJt/poc-cicd/actions/runs/49018004526/job/150772797574",
+      "inicio_utc": "2026-12-12T19:45:27Z",
+      "fin_utc": "2026-12-12T19:45:29Z",
+      "duracion_s": 2
+    },
+    {
+      "id": 150772797813,
+      "name": "Construcción y escaneo de imagen (clientes)",
+      "conclusion": "failure",
+      "html_url": "https://github.com/roggerJt/poc-cicd/actions/runs/49018004526/job/150772797813",
+      "inicio_utc": "2026-12-12T19:45:26Z",
+      "fin_utc": "2026-12-12T19:45:29Z",
+      "duracion_s": 3
+    },
+    {
+      "id": 150772855406,
+      "name": "Despliegue blue-green",
+      "conclusion": "skipped",
+      "html_url": "https://github.com/roggerJt/poc-cicd/actions/runs/49018004526/job/150772855406",
+      "inicio_utc": null,
+      "fin_utc": null,
+      "duracion_s": null
+    }
+  ],
+  "resultado_entrega": "no_desplegado",
+  "lead_time_s": null,
+  "artefactos": [
+    {
+      "name": "reportes-clientes",
+      "id": 16634994311,
+      "digest": "sha256:167e6cf923aee3ce2dec4d05e0e051243dfcfcc8fb406899e2e42ac5a62e181f",
+      "size_in_bytes": 1295,
+      "contenido_bytes": {
+        "coverage.xml": 4450,
+        "junit.xml": 1000
+      },
+      "junit": {
+        "tests": 9,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "time_s": 0.429
+      },
+      "coverage": {
+        "lines-covered": 89,
+        "lines-valid": 91,
+        "branches-covered": 2,
+        "branches-valid": 2,
+        "lineas_pct": 97.8,
+        "combinada_pct": 97.85
+      }
+    },
+    {
+      "name": "reportes-pedidos",
+      "id": 16634943644,
+      "digest": "sha256:a5f3f4fba9541b9cdb70352f8a63256ae5d9c0554845d19bae3f653b4e285d86",
+      "size_in_bytes": 1415,
+      "contenido_bytes": {
+        "coverage.xml": 5634,
+        "junit.xml": 1392
+      },
+      "junit": {
+        "tests": 13,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "time_s": 0.481
+      },
+      "coverage": {
+        "lines-covered": 113,
+        "lines-valid": 116,
+        "branches-covered": 8,
+        "branches-valid": 8,
+        "lineas_pct": 97.41,
+        "combinada_pct": 97.58
+      }
+    },
+    {
+      "name": "integracion-logs",
+      "id": 16634229627,
+      "digest": "sha256:63aca959ff868ea7a2068b58dd26c89e63ecd105954a37fc9c1570be2de10a87",
+      "size_in_bytes": 138,
+      "contenido_bytes": {
+        "compose.log": 0
+      }
+    }
+  ]
+}

@@ -1,9 +1,14 @@
-# Sobrescritura usada en el job de integración de GitHub Actions:
-# construye las imágenes desde el código del commit en lugar de descargarlas.
+# Superponer a docker-compose.local.yml solo en un proyecto de pruebas aislado.
 services:
-  clientes-blue:
-    build: ./services/clientes
-    image: poc/clientes:ci
-  pedidos-blue:
-    build: ./services/pedidos
-    image: poc/pedidos:ci
+  clientes:
+    ports: !reset []
+    volumes: !reset []
+  pedidos:
+    ports: !reset []
+    volumes: !reset []
+  seed: !reset null
+  web:
+    depends_on:
+      seed: !reset null
+    ports: !override
+      - "127.0.0.1:18100:8080"

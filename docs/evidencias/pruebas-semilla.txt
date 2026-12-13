@@ -1,0 +1,12 @@
+2026-12-12T22:08:22Z
+test_conflicto_entre_consulta_y_alta (test_seed_demo.SeedDemoTest.test_conflicto_entre_consulta_y_alta) ... ok
+test_correo_ajeno_no_recibe_pedidos (test_seed_demo.SeedDemoTest.test_correo_ajeno_no_recibe_pedidos) ... ok
+test_dos_inicios (test_seed_demo.SeedDemoTest.test_dos_inicios) ... ok
+test_reanuda_una_carga_parcial (test_seed_demo.SeedDemoTest.test_reanuda_una_carga_parcial) ... ok
+test_rechaza_redirecciones_y_errores_http (test_seed_demo.SeedDemoTest.test_rechaza_redirecciones_y_errores_http) ... ok
+test_reutiliza_id_real_y_no_reemplaza_pedidos (test_seed_demo.SeedDemoTest.test_reutiliza_id_real_y_no_reemplaza_pedidos) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 0.006s
+
+OK

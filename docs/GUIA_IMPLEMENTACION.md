@@ -1,120 +1,92 @@
 # Guía de implementación de la prueba de concepto CI/CD
 
-Esta guía describe, en orden, las actividades necesarias para poner en funcionamiento el
-entorno CI/CD y obtener las evidencias que exige el objetivo específico 3. Cada paso indica la
-evidencia (E#) que debe capturarse; la lista completa está en `EVIDENCIAS.md`.
+La [ejecución local](../README.md) no requiere claves. Use únicamente datos sintéticos.
+No confunda los ensayos en Docker Desktop con los resultados del servidor ni con ejecuciones de GitHub Actions.
 
-> Regla de integridad: toda captura, registro o cifra incluida en el documento de grado debe
-> provenir de la ejecución real de estos pasos. No se deben usar valores simulados.
+## 1. Repositorio y permisos
 
-## 1. Requisitos e infraestructura seleccionada
+1. Compruebe que Git no incluya `.env` ni `deploy/.env`. Si alguna credencial llegó al historial,
+   revóquela o rótela antes de publicar. Ignorar un archivo no borra versiones anteriores.
+2. Trabaje en una rama y abra un pull request a `main`. No inserte credenciales en la web,
+   los archivos de Compose, el código ni las capturas. **E1**.
+3. Mantenga el permiso predeterminado de Actions en lectura. Solo `construccion` solicita
+   `packages: write`. GitHub genera `GITHUB_TOKEN` para cada trabajo.
+4. Si el plan lo permite, proteja `main` con revisión y comprobaciones obligatorias de calidad,
+   integración y construcción. Verifique el presupuesto de Actions y GHCR antes de ejecutar en un repositorio privado.
 
-- Cuenta de GitHub (el plan gratuito incluye minutos de GitHub Actions y GHCR para repositorios públicos).
-- **Proveedor de nube: Microsoft Azure, oferta Azure for Students** (USD 100 de crédito por 12 meses,
-  sin tarjeta de crédito, activación con el correo institucional @unad.edu.co; renovable mientras
-  se mantenga la condición de estudiante). Verifique las condiciones vigentes en
-  https://azure.microsoft.com/free/students antes de activarla.
-- **Máquina virtual:** Standard_B2ls_v2 (2 vCPU, 4 GiB RAM, x64), Ubuntu Server 24.04 LTS, disco de 30 GB,
-  región **East US 2** (precio de lista aprox. USD 0,0416/h ≈ USD 30,4/mes encendida 24/7; con apagado
-  automático nocturno el consumo baja aproximadamente a la mitad). Azure no tiene región en Colombia;
-  East US 2 es de las regiones más económicas y con menor latencia desde el país.
-- **Datos:** la PoC usa exclusivamente datos sintéticos. No cargue datos personales reales: su
-  almacenamiento fuera de Colombia constituiría transferencia internacional en los términos de la
-  Ley 1581 de 2012.
-- Reglas del grupo de seguridad de red (NSG): puerto 22 solo desde su IP y puerto 8000 (gateway).
-  No exponga 8001, 9090 ni 3000: se consultan mediante túnel SSH.
+## 2. Validación y publicación de imágenes
 
-### Creación de la VM con Azure CLI
+- `calidad`: Ruff, pruebas con cobertura mínima del 80 %, Bandit y auditoría de dependencias
+  para Clientes y Pedidos. Conserve los informes de ambos servicios (**E3, E4**).
+- `integracion`: rechaza archivos de entorno rastreados, levanta la web y ambas API con bases
+  efímeras, ejecuta `tests/smoke/integracion.py` y genera el informe informativo de ZAP (**E7**).
+- `construccion`: construye web, clientes y pedidos; Trivy bloquea cada imagen con hallazgos altos
+  o críticos corregibles (**E5**). Solo un `push` a `main` publica imágenes por SHA en GHCR (**E6**).
+  Un pull request o una ejecución manual no publica ni despliega.
+- `despliegue`: solo se ejecuta tras la construcción correcta de las tres imágenes, con un `push`
+  a `main` y la variable del repositorio `DEPLOY_ENABLED` igual a `true`. Deje la variable ausente
+  hasta verificar el servidor y sus permisos. El grafo completo se registra como **E2** solo cuando se haya ejecutado.
 
-```bash
-az login
-az group create -n rg-poc-cicd -l eastus2
-az vm create -g rg-poc-cicd -n vm-poc-cicd --image Ubuntu2404 --size Standard_B2ls_v2 \
-  --admin-username azureuser --generate-ssh-keys --public-ip-sku Standard --os-disk-size-gb 30
-az vm open-port -g rg-poc-cicd -n vm-poc-cicd --port 8000 --priority 1010
-# Restringir SSH a su IP pública actual
-az network nsg rule update -g rg-poc-cicd --nsg-name vm-poc-cicdNSG -n default-allow-ssh \
-  --source-address-prefixes "$(curl -s https://ifconfig.me)/32"
-# Apagado automático 04:00 UTC (23:00 hora de Colombia) para cuidar el crédito
-az vm auto-shutdown -g rg-poc-cicd -n vm-poc-cicd --time 0400
-```
+## 3. Servidor administrado con Dokploy
 
-Configure además en *Cost Management → Budgets* un presupuesto de USD 25/mes con alertas al 50 %,
-80 % y 100 % **(E18)**. Al terminar el proyecto elimine todo con `az group delete -n rg-poc-cicd`.
+Dokploy administra el host. No conecte un segundo despliegue automático al repositorio.
+La automatización la ejecuta GitHub Actions por SSH; no utiliza la contraseña ni el token del panel.
 
-## 2. Repositorio
+1. Verifique el destino y el coste con el propietario del servidor. Documente el proveedor y presupuesto
+   reales (**E11, E18**). No aprovisione una segunda máquina para seguir la referencia original a Azure.
+2. En un servidor Linux autorizado, reserve `/opt/poc-cicd` para el proyecto, con acceso restringido
+   al usuario de despliegue. Se requieren Bash, tar, curl y Docker con Compose. El acceso al motor de Docker
+   implica privilegios elevados. Limite el acceso SSH y verifique que el ejecutor pueda llegar al host.
+3. Si las imágenes son privadas, autorice solo la descarga en el servidor con un gestor de credenciales
+   y acceso de lectura a los tres paquetes (`read:packages` para un token clásico). No reutilice una clave personal de escritura.
+4. En *Settings → Environments* de GitHub configure `produccion`, restrinja las ramas a `main` y active
+   la revisión previa si está disponible. Use una llave exclusiva y guarde `DEPLOY_SSH_KEY`, `DEPLOY_USER`,
+   `DEPLOY_HOST` y `DEPLOY_KNOWN_HOSTS` como secretos del entorno. Verifique la identidad del host por
+   un canal independiente. El host es un nombre DNS o una IPv4 sin protocolo ni puerto. Se usa SSH en el puerto 22.
+5. Antes de habilitar la entrega, confirme el respaldo de los datos y que `127.0.0.1:18180` esté libre.
+   No publique este puerto ni las API: la aplicación no tiene inicio de sesión. Para una demostración privada
+   utilice un túnel SSH autorizado. El acceso público requiere autenticación y TLS independientes.
 
-1. Cree un repositorio (p. ej. `poc-cicd`) y suba el contenido de esta carpeta a la rama `main`. **(E1)**
-2. En *Settings → Actions → General* habilite *Read and write permissions* para `GITHUB_TOKEN`
-   (necesario para publicar en GHCR).
-3. Proteja la rama `main` exigiendo que los jobs `calidad` e `integracion` pasen antes de fusionar.
+## 4. Conmutación, recuperación y evidencias
 
-## 3. Servidor en la nube
+Actions transfiere únicamente `deploy/release.yml` y `deploy/publicar.sh`. El script inicia la versión
+inactiva en una red independiente. Cada color contiene la web y sus dos servicios. Las bases SQLite
+se conservan por servicio y son compartidas entre colores: no ejecute migraciones incompatibles.
 
-```bash
-# En la VM: ssh azureuser@<IP_VM>
-sudo apt-get update && sudo apt-get install -y ca-certificates curl git
-curl -fsSL https://get.docker.com | sudo sh          # Docker Engine + plugin compose
-sudo usermod -aG docker "$USER" && newgrp docker
-sudo mkdir -p /opt/poc-cicd && sudo chown "$USER" /opt/poc-cicd
-git clone https://github.com/<usuario>/poc-cicd.git /opt/poc-cicd
-cd /opt/poc-cicd
-cp deploy/.env.example deploy/.env
-# Edite deploy/.env: REGISTRY=ghcr.io/<usuario-en-minúsculas>/poc-cicd y claves aleatorias (openssl rand -hex 24)
-chmod 600 deploy/.env
-# Si los paquetes de GHCR son privados:
-echo "<PAT con read:packages>" | docker login ghcr.io -u <usuario> --password-stdin
-./deploy/bootstrap.sh
-```
+Las consultas de lectura comprueban la web y ambas colecciones antes de cambiar la ruta de entrada.
+Tras la recarga de Nginx se verifican `/_version` y las tres rutas. Si falla la comprobación se restaura
+la configuración anterior. En el primer arranque todavía no existe una versión operativa a la cual volver.
+Revertir el tráfico no deshace escrituras ni cambios de esquema.
 
-Capture en el portal de Azure la VM en ejecución (nombre, región, tamaño, sistema operativo; oculte la IP
-pública y el identificador de suscripción) **(E11)**.
+- Compruebe en el servidor el proyecto `poc-cicd-release` con `docker ps --filter label=com.docker.compose.project=poc-cicd-release`
+  y `curl -fsS http://127.0.0.1:18180/_version`. Guarde la aprobación, los registros y el historial (**E8, E12, E13, E16**).
+- Pruebe un rechazo de calidad y una reversión únicamente en un laboratorio aislado, nunca introduciendo
+  un fallo en producción (**E9, E10**). El límite en la web se aplica por IP con tolerancia a ráfagas;
+  `X-Correlation-ID` identifica la petición en Nginx. No equivale a autenticación por clave ni a trazabilidad distribuida.
+- La monitorización del README es local. **E14 y E15** requieren comprobar los objetivos y las series reales
+  del entorno medido. El tablero local no demuestra una conmutación en el servidor.
 
-## 4. Secretos y entorno de despliegue en GitHub
+## 5. Medición de indicadores
 
-1. Genere un par de llaves exclusivo para despliegue: `ssh-keygen -t ed25519 -f deploy_key -N ""`.
-   Agregue `deploy_key.pub` a `~/.ssh/authorized_keys` del usuario de la VM.
-2. Obtenga la huella del servidor: `ssh-keyscan -t ed25519 <IP_VM>` y verifíquela contra la consola.
-3. En *Settings → Environments* cree el entorno `produccion`, opcionalmente con revisores
-   requeridos (aprobación manual), y defina:
-   - Secretos: `DEPLOY_SSH_KEY` (contenido de `deploy_key`), `DEPLOY_KNOWN_HOSTS`
-     (salida de ssh-keyscan), `DEPLOY_USER`, `DEPLOY_HOST`.
-   - Variable: `PUBLIC_GATEWAY_URL` = `http://<IP_VM>:8000`.
+Compare al menos diez intentos de despliegue por modalidad sobre el mismo servidor y con cambios
+comparables de Clientes, Pedidos y Web. Antes de medir, acuerde periodos de observación de igual duración,
+criterios de fallo y quién verificará la versión activa. No mezcle ensayos locales ni fallos provocados.
 
-## 5. Primera ejecución del pipeline
+1. En un árbol limpio del commit autorizado, justo al iniciar las pruebas, ejecute en Bash
+   `bash scripts/despliegue_manual_cronometrado.sh conjunto "$(git rev-parse HEAD)"` (**E17**).
+   El instrumento no despliega. Realice cada paso manualmente en otra terminal. Responda `o` si terminó bien
+   o `f` para detener el intento. Si falla el candidato, mantenga o restaure la ruta anterior antes de continuar.
+2. Registre como `no_desplegado` un bloqueo previo al intento en el servidor, `fallo` una entrega que requirió
+   corrección o reversión y `exito` la entrega verificada sin correcciones. Los modos `clientes` y `pedidos`
+   son históricos y escriben archivos separados, excluidos del análisis. No añada datos privados a las notas.
+3. Contraste cada resultado automático con el registro del trabajo y la versión activa. El estado del trabajo
+   por sí solo no detecta una reversión posterior. Registre los incidentes y su recuperación en UTC.
+   El ciclo comienza con el proceso, no con el commit. El tiempo desde el commit solo aplica a éxitos.
+4. La frecuencia cuenta éxitos por día entre el primer y el último intento de cada serie, incluidos ambos días.
+   Si los periodos efectivos no son equivalentes, no interprete esa comparación. La media de cobertura de líneas
+   del CSV no sustituye el umbral por servicio de `pytest-cov`, que incluye ramas.
 
-1. Haga un cambio menor y `git push` a `main`.
-2. Verifique en *Actions* que se ejecuten `calidad` → `construccion` + `integracion` → `despliegue`.
-   Capture el grafo completo **(E2)** y el detalle de cada job **(E3–E8)**.
-3. En el servidor: `docker compose ps` **(E12)** y `cat deploy/state/*.active deploy/state/despliegues.csv` **(E13)**.
-4. Abra Grafana con un túnel `ssh -L 3000:localhost:3000 usuario@IP_VM` → http://localhost:3000
-   y capture el tablero *PoC CI/CD* durante un despliegue **(E14)**; en Prometheus
-   (`ssh -L 9090:localhost:9090 …`) capture *Status → Targets* **(E15)**.
-
-## 6. Pruebas de los mecanismos de control
-
-- **Quality gate**: en una rama, modifique una prueba para que falle y abra un pull request.
-  El pipeline debe detenerse en `calidad` sin construir ni desplegar **(E9)**.
-- **Rollback automático**: introduzca en una rama de prueba un cambio que rompa el contrato
-  (p. ej. que `POST /api/v1/clientes` responda 500), fusiónelo de forma controlada y verifique que
-  `blue_green.sh` revierta el tráfico al color anterior y registre `rollback` **(E10)**.
-  Revierta el commit después.
-- **Rate limiting**: ejecute más de 120 solicitudes por minuto con la misma API key y
-  verifique respuestas 429.
-
-## 7. Medición de indicadores (validación)
-
-1. **Línea base (modelo tradicional)**: realice al menos 10 despliegues manuales del mismo servicio
-   con `scripts/despliegue_manual_cronometrado.sh <servicio> <sha>` **(E17)**.
-2. **Modelo propuesto**: realice al menos 10 cambios desplegados por el pipeline. Luego:
-   ```bash
-   export GITHUB_TOKEN=<token de solo lectura>
-   python scripts/metricas_dora.py --repo <usuario>/poc-cicd --desde AAAA-MM-DD
-   ```
-3. Registre cada incidente (falla en producción) en `data/incidentes.csv` con su hora de
-   inicio y de restablecimiento, para calcular el MTTR.
-4. Descargue los artefactos `reportes-*` del último pipeline y copie los `coverage.xml` en
-   `services/<servicio>/`.
-5. Genere tabla y figuras: `pip install -r scripts/requirements.txt && python scripts/graficas_comparativas.py`.
-6. Traslade `data/resumen_indicadores.csv` a la tabla de resultados del documento y las figuras
-   de `data/figuras/` a la sección de discusión; complete el Anexo C (informe de validación).
+Para la extracción, proporcione `GITHUB_TOKEN` solo al proceso de `scripts/metricas_dora.py` con permiso
+de lectura de Actions. Use `--repo`, `--desde` y una salida nueva con `--salida` para conservar resultados
+previos. Separe los casos `no_desplegado` de los despliegues efectivos. No complete las tablas académicas
+hasta validar las mediciones, incidentes y evidencias de [E1 a E18](EVIDENCIAS.md).

@@ -1,0 +1,56 @@
+# Cada color tiene su propia red para mantener juntas las tres imágenes de una versión.
+name: poc-cicd-release
+
+x-clientes: &clientes
+  image: ${REGISTRY:?}/clientes:${VERSION:?}
+  restart: unless-stopped
+  volumes: [clientes-data:/data]
+
+x-pedidos: &pedidos
+  image: ${REGISTRY:?}/pedidos:${VERSION:?}
+  dns_opt: ["timeout:1", "attempts:1", "no-aaaa"]
+  restart: unless-stopped
+  volumes: [pedidos-data:/data]
+
+x-web: &web
+  image: ${REGISTRY:?}/web:${VERSION:?}
+  restart: unless-stopped
+
+services:
+  clientes-blue:
+    <<: *clientes
+    environment: {APP_COLOR: blue, APP_VERSION: "${VERSION}"}
+    networks: {blue: {aliases: [clientes]}}
+  clientes-green:
+    <<: *clientes
+    environment: {APP_COLOR: green, APP_VERSION: "${VERSION}"}
+    networks: {green: {aliases: [clientes]}}
+  pedidos-blue:
+    <<: *pedidos
+    environment: {APP_COLOR: blue, APP_VERSION: "${VERSION}", CLIENTES_URL: "http://clientes:8000/api/v1/clientes"}
+    networks: {blue: {aliases: [pedidos]}}
+  pedidos-green:
+    <<: *pedidos
+    environment: {APP_COLOR: green, APP_VERSION: "${VERSION}", CLIENTES_URL: "http://clientes:8000/api/v1/clientes"}
+    networks: {green: {aliases: [pedidos]}}
+  web-blue:
+    <<: *web
+    networks: [blue, acceso]
+  web-green:
+    <<: *web
+    networks: [green, acceso]
+  entrada:
+    image: nginx:stable-alpine@sha256:f0727776f9401cbf050049551a438f4a5343b007220b14c9432af54a0bb9a849
+    restart: unless-stopped
+    ports: ["127.0.0.1:18180:80"]
+    volumes: [ruta:/etc/nginx/conf.d]
+    networks: [acceso]
+
+networks:
+  blue:
+  green:
+  acceso:
+volumes:
+  clientes-data:
+  pedidos-data:
+  ruta:

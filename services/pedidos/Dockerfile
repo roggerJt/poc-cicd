@@ -1,6 +1,10 @@
 # Imagen del microservicio. Se recomienda fijar la imagen base por digest (sha256)
 # una vez seleccionada, para garantizar compilaciones reproducibles.
 FROM python:3.12-slim
+# El pipeline fija el SHA del commit para las métricas y /_version.
+ARG APP_VERSION=dev
+ENV APP_VERSION=$APP_VERSION
+RUN apt-get update && apt-get -y upgrade && rm -rf /var/lib/apt/lists/*
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1

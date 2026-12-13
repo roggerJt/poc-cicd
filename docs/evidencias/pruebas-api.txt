@@ -1,0 +1,55 @@
+2026-12-12T22:08:53Z
+Python 3.12.16
+Servicio: clientes
+All checks passed!
+7 files already formatted
+.........                                                                [100%]
+=============================== warnings summary ===============================
+../../usr/local/lib/python3.12/site-packages/fastapi/testclient.py:1
+  /usr/local/lib/python3.12/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+================================ tests coverage ================================
+_______________ coverage: platform linux, python 3.12.16-final-0 _______________
+
+Name                   Stmts   Miss Branch BrPart  Cover
+--------------------------------------------------------
+app/__init__.py            0      0      0      0   100%
+app/db.py                 18      0      0      0   100%
+app/main.py               50      2      2      0    96%
+app/observability.py      23      0      0      0   100%
+--------------------------------------------------------
+TOTAL                     91      2      2      0    98%
+Coverage XML written to file /tmp/clientes.xml
+Required test coverage of 80% reached. Total coverage: 97.85%
+9 passed, 1 warning in 1.25s
+{'lines-covered': '89', 'lines-valid': '91', 'branches-covered': '2', 'branches-valid': '2'}
+Bandit -ll: exit 0
+Servicio: pedidos
+All checks passed!
+9 files already formatted
+.............                                                            [100%]
+=============================== warnings summary ===============================
+../../usr/local/lib/python3.12/site-packages/fastapi/testclient.py:1
+  /usr/local/lib/python3.12/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+================================ tests coverage ================================
+_______________ coverage: platform linux, python 3.12.16-final-0 _______________
+
+Name                     Stmts   Miss Branch BrPart  Cover
+----------------------------------------------------------
+app/__init__.py              0      0      0      0   100%
+app/clientes_client.py      19      0      4      0   100%
+app/db.py                   18      0      0      0   100%
+app/main.py                 56      3      4      0    95%
+app/observability.py        23      0      0      0   100%
+----------------------------------------------------------
+TOTAL                      116      3      8      0    98%
+Coverage XML written to file /tmp/pedidos.xml
+Required test coverage of 80% reached. Total coverage: 97.58%
+13 passed, 1 warning in 1.35s
+{'lines-covered': '113', 'lines-valid': '116', 'branches-covered': '8', 'branches-valid': '8'}
+Bandit -ll: exit 0
