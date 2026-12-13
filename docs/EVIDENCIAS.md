@@ -24,7 +24,7 @@ aparte. Tipos de evidencia:
 | E5 | Cumple | Reconstruida | Trivy sin hallazgos en las cuatro imágenes. |
 | E6 | Cumple | Reconstruida | Paquetes públicos en GHCR con etiqueta por SHA y etiquetas `blue`, `green`, `activo` y `anterior`. |
 | E7 | Cumple | Reconstruida + artefacto | Integración aprobada; ZAP: 0 altas, 1 media, 4 bajas, 3 informativas. |
-| E8 | Cumple con adaptación | Reconstruida | Registro del job de despliegue. El entorno `produccion` registra cada despliegue; la aprobación manual no está disponible en repositorios privados del plan gratuito. |
+| E8 | Cumple | Reconstruida | Registro del job de despliegue y aprobación del entorno `produccion` (revisor obligatorio, rama `main`), configurada tras los primeros despliegues del 13-12. |
 | E9 | Cumple | Reconstruida | PR #4, ejecución 49055260284: `assert 404 == 422` detuvo el pipeline; integración, construcción y despliegue omitidos. PR cerrado sin fusionar. |
 | E10 | Cumple | Reconstruida + real | Ejecución 49056216198: la verificación pública falló (403) y la ruta volvió a `green e491aff` en 12 s. |
 | E11 | Cumple con adaptación | Real | Panel de Dokploy en un servidor AWS EC2 compartido, en lugar de Azure. Datos de la organización ocultos. |

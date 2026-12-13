@@ -15,7 +15,8 @@ despliegue por SSH previsto en el anexo C: el pipeline ya no necesita llaves del
 
 ## Flujo del job `Despliegue blue-green`
 
-El job se ejecuta solo en `main`, con `DEPLOY_ENABLED=true` y en el entorno `produccion`.
+El job se ejecuta solo en `main`, con `DEPLOY_ENABLED=true` y en el entorno `produccion`, que
+exige la aprobación de un revisor antes de empezar y solo admite despliegues desde `main`.
 El script [deploy/desplegar_dokploy.sh](../deploy/desplegar_dokploy.sh):
 
 1. Consulta `/_version` y elige como candidato el color inactivo.
@@ -68,8 +69,8 @@ obtienen con `python scripts/metricas_dora.py --repo roggerJt/poc-cicd --desde 2
 ## Configuración inicial (una sola vez)
 
 1. `python3 deploy/dokploy/configurar.py --https` crea el servicio compose, los tres dominios y las variables del servicio. Requiere en el entorno `DOKPLOY_HOST`, `DOKPLOY`, `PROMETHEUS_HASH`, `PROMETHEUS_PASSWORD` y `GRAFANA_PROD_PASSWORD`. El script no imprime secretos y es idempotente.
-2. En GitHub: entorno `produccion` con el secreto `DOKPLOY_WEBHOOK_URL`; variables del repositorio `APP_URL` y `DEPLOY_ENABLED`.
-3. Los paquetes `clientes`, `pedidos`, `web` y `entrada` de GHCR deben ser públicos para que el servidor los descargue sin credenciales. El código fuente sigue privado.
+2. En GitHub: entorno `produccion` con el secreto `DOKPLOY_WEBHOOK_URL`, revisor obligatorio, política de rama `main` y sin excepción para administradores; variables del repositorio `APP_URL` y `DEPLOY_ENABLED`. Las reglas de protección de entornos están disponibles sin costo porque el repositorio es público.
+3. Los paquetes `clientes`, `pedidos`, `web` y `entrada` de GHCR deben ser públicos para que el servidor los descargue sin credenciales. Ni el repositorio ni las imágenes contienen secretos: los valores viven en el entorno de GitHub y en el servicio de Dokploy.
 
 El webhook solo permite volver a desplegar este servicio: no da acceso al panel ni a otros proyectos.
 
