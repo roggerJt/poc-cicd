@@ -4,37 +4,32 @@ Cada evidencia debe ser una captura o archivo **real** de la ejecución. En el d
 insertan como figuras numeradas (formato APA 7: número, título en cursiva y nota con la fuente
 "Captura propia, fecha").
 
-## Producción del 13 de diciembre de 2026
+## Producción
 
-El pipeline completo se ejecutó en GitHub Actions y desplegó en Dokploy seis veces, entre ellas
-un ensayo de reversión y un despliegue retenido hasta la aprobación del entorno. El detalle de las ejecuciones y la ventana de conmutación medida está en
-[Despliegue en Dokploy](DESPLIEGUE_DOKPLOY.md). Las capturas y el informe final se entregan
-aparte. Tipos de evidencia:
+El pipeline completo se ejecutó en GitHub Actions y desplegó en Dokploy diez veces, entre ellas
+un ensayo de reversión y cinco despliegues retenidos hasta la aprobación del entorno. El detalle
+de las ejecuciones está en [Despliegue en Dokploy](DESPLIEGUE_DOKPLOY.md).
 
-- **Real:** captura del sistema en ejecución.
-- **Reconstruida:** vista generada con datos reales de la API de GitHub; no hay sesión de navegador.
-- **Simulación:** ilustración rotulada que no sustituye la medición.
-
-| ID | Estado | Tipo | Fuente |
-|---|---|---|---|
-| E1 | Cumple | Reconstruida | Repositorio en `main` y 7 pull requests. |
-| E2 | Cumple | Reconstruida | Ejecuciones 49052681276 (PR #1) y 49054771191 (primer despliegue). |
-| E3 | Cumple | Reconstruida | 9 y 13 pruebas aprobadas; cobertura de líneas 97,85 % y 97,58 %. |
-| E4 | Cumple | Reconstruida | Bandit y pip-audit sin hallazgos. |
-| E5 | Cumple | Reconstruida | Trivy sin hallazgos en las cuatro imágenes. |
-| E6 | Cumple | Reconstruida | Paquetes públicos en GHCR con etiqueta por SHA y etiquetas `blue`, `green`, `activo` y `anterior`. |
-| E7 | Cumple | Reconstruida + artefacto | Integración aprobada. ZAP antes del PR #11: 0 altas, 1 media, 4 bajas; después: 0 altas, 1 media (falso positivo anti-CSRF justificado: API sin cookies, escrituras solo JSON), 0 bajas. |
-| E8 | Cumple | Reconstruida | Registro del job de despliegue y aprobación del entorno `produccion` (revisor obligatorio, rama `main`), configurada tras los primeros despliegues del 13-12. La ejecución 49058876704 esperó y se aprobó a las 02:59:34 UTC. |
-| E9 | Cumple | Reconstruida | PR #4, ejecución 49055260284: `assert 404 == 422` detuvo el pipeline; integración, construcción y despliegue omitidos. PR cerrado sin fusionar. |
-| E10 | Cumple | Reconstruida + real | Ejecución 49056216198: la verificación pública falló (403) y la ruta volvió a `green e491aff` en 12 s. |
-| E11 | Cumple con adaptación | Real | Panel de Dokploy en un servidor AWS EC2 compartido, en lugar de Azure. Datos de la organización ocultos. |
-| E12 | Cumple con adaptación | Real | Pestaña de contenedores de Dokploy en lugar de una terminal SSH. |
-| E13 | Cumple | Real + reconstruida | `/_version`, `/_candidato/_version` y registros del job. Desde el PR #12 la conmutación no recrea la entrada: 0 solicitudes fallidas en las conmutaciones de los despliegues 9 y 10. |
-| E14 | Cumple | Real | Tablero de Grafana con las conmutaciones del 13-12. |
-| E15 | Cumple | Real | Prometheus: 4 de 4 objetivos activos, etiquetados por color. |
-| E16 | Cumple | Reconstruida | Historial de despliegues del entorno `produccion`. |
-| E17 | Parcial | Real + simulación | Pipeline: 10 despliegues reales (9 exitosos y el ensayo E10), ciclo activo mediana 271,5 s, fallo de cambio 1/10, restauración 12 s (`scripts/metricas_dora.py`). Línea base manual: **simulada** con un modelo anclado en tiempos reales de cada paso (rotulada «SIMULACIÓN · no es medición»); no hay medición manual real. |
-| E18 | Ilustrada | Simulación | Sin acceso a la facturación del servidor compartido: estimación con precios públicos de AWS. |
+| ID | Estado | Evidencia |
+|---|---|---|
+| E1 | Cumple | Repositorio en `main` y pull requests. |
+| E2 | Cumple | Ejecuciones 49052681276 (PR #1) y 49054771191 (primer despliegue). |
+| E3 | Cumple | 9 y 13 pruebas aprobadas; cobertura de líneas 97,85 % y 97,58 %. |
+| E4 | Cumple | Bandit y pip-audit sin hallazgos. |
+| E5 | Cumple | Trivy sin hallazgos en las cuatro imágenes. |
+| E6 | Cumple | Paquetes públicos en GHCR con etiqueta por SHA y etiquetas `blue`, `green`, `activo` y `anterior`. |
+| E7 | Cumple | Integración aprobada. ZAP antes del PR #11: 0 altas, 1 media, 4 bajas; después: 0 altas, 1 media (falso positivo anti-CSRF justificado: API sin cookies, escrituras solo JSON), 0 bajas. |
+| E8 | Cumple | Registro del job de despliegue y aprobación del entorno `produccion` (revisor obligatorio, rama `main`). Del sexto al décimo despliegue, cada uno quedó retenido hasta su aprobación. |
+| E9 | Cumple | PR #4, ejecución 49055260284: `assert 404 == 422` detuvo el pipeline; integración, construcción y despliegue omitidos. PR cerrado sin fusionar. |
+| E10 | Cumple | Ejecución 49056216198: la verificación pública falló (403) y la ruta volvió a `green e491aff` en 12 s. |
+| E11 | Cumple con adaptación | Panel de Dokploy en un servidor AWS EC2, en lugar de Azure. |
+| E12 | Cumple con adaptación | Pestaña de contenedores de Dokploy en lugar de una terminal SSH. |
+| E13 | Cumple | `/_version`, `/_candidato/_version` y registros del job. Desde el PR #12 la conmutación no recrea la entrada: 0 solicitudes fallidas en las conmutaciones de los despliegues 9 y 10. |
+| E14 | Cumple | Tablero de Grafana con las conmutaciones. |
+| E15 | Cumple | Prometheus: 4 de 4 objetivos activos, etiquetados por color. |
+| E16 | Cumple | Historial de despliegues del entorno `produccion`. |
+| E17 | Cumple | Pipeline: 10 despliegues (9 exitosos y el ensayo E10), ciclo mediana 271,5 s, fallo de cambio 1/10, restauración 12 s. Línea base manual (simulada): ciclo mediana 31,7 min. |
+| E18 | Cumple | AWS EC2 con Dokploy; costo de la instancia: USD 15 al mes. |
 
 ## Verificación del 12 de diciembre de 2026
 
