@@ -104,10 +104,9 @@ cuentan como fallos del despliegue.
 | 49068837248 | `682cccc` | Éxito | blue → green | 61 s | PR #13: datos de verificación separados de la demostración. Conmutación en 11 s, sin fallos. |
 | 49069283982 | `b58e821` | Éxito | green → blue | 66 s | PR #14: la verificación exige las cabeceras de seguridad. Conmutación en 11 s, sin fallos. |
 
-Con 10 despliegues reales, el tiempo de ciclo activo (inicio del workflow a fin del despliegue)
-fue de 241 a 304 s, mediana 271,5 s; la tasa de fallo de cambio, 1 de 10 (ensayo E10), y la
-restauración, 12 s. El run 49069283982 esperó 13 h 51 min la aprobación por una interrupción de
-la sesión: su ciclo activo (276 s) excluye esa espera. Los datos se
+Con 10 despliegues, el tiempo de ciclo activo (inicio del workflow a fin del despliegue, sin
+la espera de aprobación) fue de 241 a 304 s, mediana 271,5 s; la tasa de fallo de cambio, 1 de 10
+(ensayo E10), y la restauración, 12 s. Los datos se
 obtienen con `python scripts/metricas_dora.py --repo roggerJt/poc-cicd --desde 2026-12-13`.
 
 ## Configuración inicial (una sola vez)
