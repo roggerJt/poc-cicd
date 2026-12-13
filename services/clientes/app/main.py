@@ -7,7 +7,7 @@ API Gateway bajo /api/v1/clientes.
 import sqlite3
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, HTTPException, status
+from fastapi import Depends, FastAPI, Header, HTTPException, status
 from pydantic import BaseModel, Field
 
 from app import db
@@ -35,6 +35,11 @@ app = FastAPI(title="Servicio de clientes", version="1.0.0", lifespan=lifespan)
 instrument(app, SERVICE_NAME)
 
 
+def es_verificacion(x_verificacion: str | None = Header(default=None)) -> bool:
+    """Los registros de las verificaciones de despliegue llegan con X-Verificacion: 1."""
+    return x_verificacion == "1"
+
+
 @app.get("/health", tags=["operación"])
 def health() -> dict:
     """Liveness: el proceso responde."""
@@ -53,9 +58,13 @@ def ready() -> dict:
 
 
 @app.get("/api/v1/clientes", response_model=list[ClienteOut], tags=["clientes"])
-def listar_clientes() -> list[dict]:
+def listar_clientes(incluir_verificacion: bool = False) -> list[dict]:
+    """Sin los registros de verificación, salvo que se pidan con incluir_verificacion=true."""
     with db.connect() as conn:
-        rows = conn.execute("SELECT id, nombre, email FROM clientes ORDER BY id").fetchall()
+        rows = conn.execute(
+            "SELECT id, nombre, email FROM clientes WHERE verificacion = 0 OR ? ORDER BY id",
+            (incluir_verificacion,),
+        ).fetchall()
     return [dict(r) for r in rows]
 
 
@@ -65,12 +74,12 @@ def listar_clientes() -> list[dict]:
     status_code=status.HTTP_201_CREATED,
     tags=["clientes"],
 )
-def crear_cliente(cliente: ClienteIn) -> dict:
+def crear_cliente(cliente: ClienteIn, verificacion: bool = Depends(es_verificacion)) -> dict:
     try:
         with db.connect() as conn:
             cur = conn.execute(
-                "INSERT INTO clientes (nombre, email) VALUES (?, ?)",
-                (cliente.nombre, cliente.email),
+                "INSERT INTO clientes (nombre, email, verificacion) VALUES (?, ?, ?)",
+                (cliente.nombre, cliente.email, verificacion),
             )
             nuevo_id = cur.lastrowid
     except sqlite3.IntegrityError as exc:

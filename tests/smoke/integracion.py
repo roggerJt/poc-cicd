@@ -121,7 +121,23 @@ def main():
         "descripcion": f"cero {pedido_in['descripcion']}",
         "valor": 0,
     })
+    comprobar_verificacion(sufijo)
     print("INTEGRACION OK")
+
+
+def comprobar_verificacion(sufijo):
+    """Los registros con X-Verificacion: 1 atraviesan la web pero no aparecen en los listados."""
+    cuerpo = json.dumps({"nombre": f"Verificación {sufijo[:10]}", "email": f"verificacion-{sufijo}@example.com"})
+    marca = {"Content-Type": "application/json", "X-Verificacion": "1"}
+    codigo, _ = solicitar("POST", "/api/v1/clientes", cuerpo.encode(), marca)
+    if codigo != 201:
+        fallar(f"POST /api/v1/clientes con X-Verificacion: se esperaba 201 y llegó {codigo}")
+    nombres = {c["nombre"] for c in pedir("GET", "/api/v1/clientes", 200)}
+    if f"Verificación {sufijo[:10]}" in nombres:
+        fallar("GET /api/v1/clientes: el registro de verificación aparece en el listado")
+    todos = pedir("GET", "/api/v1/clientes?incluir_verificacion=true", 200)
+    if f"Verificación {sufijo[:10]}" not in {c["nombre"] for c in todos}:
+        fallar("GET /api/v1/clientes?incluir_verificacion=true: falta el registro de verificación")
 
 
 if __name__ == "__main__":

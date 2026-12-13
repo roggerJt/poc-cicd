@@ -29,6 +29,8 @@ def pedir(base, metodo, ruta, estado, cuerpo=None):
     req = Request(base + ruta, data=datos, method=metodo)
     if datos is not None:
         req.add_header("Content-Type", "application/json")
+        # Marca los registros sintéticos: las API los excluyen de los listados de la demostración.
+        req.add_header("X-Verificacion", "1")
     try:
         with urlopen(req, timeout=TIEMPO) as resp:  # noqa: S310 - el esquema se valida en main()
             codigo, raw = resp.status, resp.read()
@@ -71,6 +73,9 @@ def main():
     pedido = pedir(base, "POST", "/api/v1/pedidos", 201, pedido_in)
     if pedir(base, "GET", f"/api/v1/pedidos/{pedido.get('id')}", 200) != pedido:
         fallar("el pedido consultado no coincide con el registrado")
+    for coleccion, registro in (("clientes", cliente), ("pedidos", pedido)):
+        if any(r.get("id") == registro.get("id") for r in pedir(base, "GET", f"/api/v1/{coleccion}", 200)):
+            fallar(f"el registro de verificación aparece en el listado de {coleccion}")
     print("PRODUCCION OK")
 
 

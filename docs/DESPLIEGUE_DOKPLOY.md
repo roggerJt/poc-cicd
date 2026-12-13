@@ -35,7 +35,11 @@ como 403 o 422, pasa de inmediato al paso 7.
 El color anterior sigue en ejecución después de conmutar; por eso la reversión no reconstruye
 ni descarga imágenes nuevas. La reversión recupera la ruta, no las escrituras ni el esquema
 de las bases, que son compartidas por ambos colores. Cada verificación pública deja en
-producción un cliente y un pedido sintéticos con el prefijo «Verificación».
+producción un cliente y un pedido sintéticos con el prefijo «Verificación». Desde el PR #13
+llegan con la cabecera `X-Verificacion: 1`: las API los guardan marcados y los excluyen de los
+listados de la demostración (se consultan con `?incluir_verificacion=true`). La migración que
+agrega la marca es compatible con el color anterior y marca también los registros de las
+verificaciones previas.
 
 ## Ventana sin servicio al conmutar
 
