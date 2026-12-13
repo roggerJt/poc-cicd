@@ -7,7 +7,7 @@ del API Gateway (comunicación síncrona REST con tiempo límite).
 import sqlite3
 from contextlib import asynccontextmanager
 
-from fastapi import Depends, FastAPI, HTTPException, status
+from fastapi import Depends, FastAPI, Header, HTTPException, status
 from pydantic import BaseModel, Field
 
 from app import db
@@ -41,6 +41,11 @@ def get_clientes_client() -> ClientesClient:
     return ClientesClient()
 
 
+def es_verificacion(x_verificacion: str | None = Header(default=None)) -> bool:
+    """Los registros de las verificaciones de despliegue llegan con X-Verificacion: 1."""
+    return x_verificacion == "1"
+
+
 @app.get("/health", tags=["operación"])
 def health() -> dict:
     return {"status": "ok", "service": SERVICE_NAME, "version": APP_VERSION, "color": APP_COLOR}
@@ -57,9 +62,13 @@ def ready() -> dict:
 
 
 @app.get("/api/v1/pedidos", response_model=list[PedidoOut], tags=["pedidos"])
-def listar_pedidos() -> list[dict]:
+def listar_pedidos(incluir_verificacion: bool = False) -> list[dict]:
+    """Sin los registros de verificación, salvo que se pidan con incluir_verificacion=true."""
     with db.connect() as conn:
-        rows = conn.execute("SELECT id, cliente_id, descripcion, valor FROM pedidos ORDER BY id").fetchall()
+        rows = conn.execute(
+            "SELECT id, cliente_id, descripcion, valor FROM pedidos WHERE verificacion = 0 OR ? ORDER BY id",
+            (incluir_verificacion,),
+        ).fetchall()
     return [dict(r) for r in rows]
 
 
@@ -69,7 +78,11 @@ def listar_pedidos() -> list[dict]:
     status_code=status.HTTP_201_CREATED,
     tags=["pedidos"],
 )
-def crear_pedido(pedido: PedidoIn, clientes: ClientesClient = Depends(get_clientes_client)) -> dict:
+def crear_pedido(
+    pedido: PedidoIn,
+    clientes: ClientesClient = Depends(get_clientes_client),
+    verificacion: bool = Depends(es_verificacion),
+) -> dict:
     try:
         if not clientes.existe(pedido.cliente_id):
             raise HTTPException(status_code=422, detail="el cliente no existe")
@@ -77,8 +90,8 @@ def crear_pedido(pedido: PedidoIn, clientes: ClientesClient = Depends(get_client
         raise HTTPException(status_code=503, detail="servicio de clientes no disponible") from exc
     with db.connect() as conn:
         cur = conn.execute(
-            "INSERT INTO pedidos (cliente_id, descripcion, valor) VALUES (?, ?, ?)",
-            (pedido.cliente_id, pedido.descripcion, pedido.valor),
+            "INSERT INTO pedidos (cliente_id, descripcion, valor, verificacion) VALUES (?, ?, ?, ?)",
+            (pedido.cliente_id, pedido.descripcion, pedido.valor, verificacion),
         )
         nuevo_id = cur.lastrowid
     return {"id": nuevo_id, **pedido.model_dump()}

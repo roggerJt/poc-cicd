@@ -21,6 +21,27 @@ def init_db() -> None:
                    creado_en TEXT NOT NULL DEFAULT (datetime('now'))
                )"""
         )
+        _migrar_verificacion(conn)
+
+
+def _migrar_verificacion(conn: sqlite3.Connection) -> None:
+    """Migración compatible: el color anterior sigue insertando sin la columna (vale 0).
+
+    Los registros que dejaron las verificaciones previas a la columna se marcan por su patrón.
+    """
+    columnas = {fila[1] for fila in conn.execute("PRAGMA table_info(clientes)")}
+    if "verificacion" in columnas:
+        return
+    try:
+        conn.execute("ALTER TABLE clientes ADD COLUMN verificacion INTEGER NOT NULL DEFAULT 0")
+    except sqlite3.OperationalError as exc:  # el otro color la agregó al mismo tiempo
+        if "duplicate column" not in str(exc):
+            raise
+        return
+    conn.execute(
+        "UPDATE clientes SET verificacion = 1 WHERE nombre LIKE ? AND email LIKE ?",
+        ("Verificación %", "verificacion-%@example.com"),
+    )
 
 
 @contextmanager

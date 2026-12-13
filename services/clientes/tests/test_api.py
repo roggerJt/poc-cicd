@@ -1,3 +1,8 @@
+import sqlite3
+
+import pytest
+
+
 def test_health(client):
     r = client.get("/health")
     assert r.status_code == 200
@@ -51,3 +56,61 @@ def test_contrato_openapi(client):
     spec = client.get("/openapi.json").json()
     assert "/api/v1/clientes" in spec["paths"]
     assert "/api/v1/clientes/{cliente_id}" in spec["paths"]
+
+
+def test_registros_de_verificacion_fuera_del_listado(client):
+    client.post("/api/v1/clientes", json={"nombre": "Demo", "email": "demo@example.com"})
+    r = client.post(
+        "/api/v1/clientes",
+        json={"nombre": "Verificación x1", "email": "verificacion-x1@example.com"},
+        headers={"X-Verificacion": "1"},
+    )
+    assert r.status_code == 201
+    vid = r.json()["id"]
+    assert [c["email"] for c in client.get("/api/v1/clientes").json()] == ["demo@example.com"]
+    todos = client.get("/api/v1/clientes", params={"incluir_verificacion": "true"}).json()
+    assert len(todos) == 2
+    assert client.get(f"/api/v1/clientes/{vid}").status_code == 200
+
+
+def test_migracion_marca_verificaciones_previas(tmp_path, monkeypatch):
+    ruta = tmp_path / "previa.db"
+    conn = sqlite3.connect(ruta)
+    conn.execute(
+        "CREATE TABLE clientes (id INTEGER PRIMARY KEY AUTOINCREMENT, nombre TEXT NOT NULL,"
+        " email TEXT NOT NULL UNIQUE, creado_en TEXT NOT NULL DEFAULT (datetime('now')))"
+    )
+    conn.executemany(
+        "INSERT INTO clientes (nombre, email) VALUES (?, ?)",
+        [("Ana", "ana@example.com"), ("Verificación ab12", "verificacion-ab12@example.com")],
+    )
+    conn.commit()
+    conn.close()
+    monkeypatch.setenv("CLIENTES_DB_PATH", str(ruta))
+    from app import db
+
+    db.init_db()
+    db.init_db()  # idempotente
+    with db.connect() as c:
+        filas = [tuple(f) for f in c.execute("SELECT nombre, verificacion FROM clientes ORDER BY id")]
+    assert filas == [("Ana", 0), ("Verificación ab12", 1)]
+
+
+class _ConexionConcurrente:
+    """El otro color agregó la columna entre la consulta y el ALTER TABLE."""
+
+    def __init__(self, error):
+        self.error = error
+
+    def execute(self, sql, *_):
+        if sql.startswith("PRAGMA"):
+            return []
+        raise sqlite3.OperationalError(self.error)
+
+
+def test_migracion_concurrente_y_errores():
+    from app import db
+
+    db._migrar_verificacion(_ConexionConcurrente("duplicate column name: verificacion"))
+    with pytest.raises(sqlite3.OperationalError):
+        db._migrar_verificacion(_ConexionConcurrente("database is locked"))
