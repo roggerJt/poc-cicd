@@ -62,8 +62,9 @@ sin recrear el contenedor. Queda como mejora fuera del alcance de la prueba de c
 | 49056216198 | `7e17685` | Fallo (ensayo E10) | green → blue → green | 90 s | La verificación pública recibió 403 en el alta; ruta restaurada en 12 s. |
 | 49057066201 | `66b1d08` | Éxito | green → blue | 57 s | Conmutación en 13 s. |
 | 49057495674 | `f4042af` | Éxito | blue → green | 53 s | Conmutación en 11 s. |
+| 49058876704 | `24e6358` | Éxito | green → blue | 63 s | Primero con aprobación del entorno (02:59:34 UTC). Conmutación en 13 s; Grafana recreado con el tablero corregido. |
 
-Los tiempos de ciclo (inicio del workflow a fin del despliegue) fueron de 253 a 304 s. Se
+Los tiempos de ciclo (inicio del workflow a fin del despliegue) fueron de 253 a 304 s; el del despliegue aprobado incluye la espera de la aprobación. Se
 obtienen con `python scripts/metricas_dora.py --repo roggerJt/poc-cicd --desde 2026-12-13`.
 
 ## Configuración inicial (una sola vez)
