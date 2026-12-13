@@ -51,7 +51,7 @@
           {
             "matcher": {
               "id": "byRegexp",
-              "options": "^blue"
+              "options": "/^blue/"
             },
             "properties": [
               {
@@ -66,7 +66,7 @@
           {
             "matcher": {
               "id": "byRegexp",
-              "options": "^green"
+              "options": "/^green/"
             },
             "properties": [
               {
@@ -130,7 +130,7 @@
           {
             "matcher": {
               "id": "byRegexp",
-              "options": "^blue"
+              "options": "/^blue/"
             },
             "properties": [
               {
@@ -145,7 +145,7 @@
           {
             "matcher": {
               "id": "byRegexp",
-              "options": "^green"
+              "options": "/^green/"
             },
             "properties": [
               {
