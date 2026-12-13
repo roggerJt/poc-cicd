@@ -82,8 +82,8 @@ jobs:
             echo 'Hay archivos de entorno bajo seguimiento de Git.' >&2
             exit 1
           fi
-      - name: Comprobar la carga demo sin escribir en las API
-        run: python3 -B -m unittest discover -s tests/smoke -p test_seed_demo.py
+      - name: Probar la carga demo y la verificación de producción sin red externa
+        run: python3 -B -m unittest discover -s tests/smoke -p "test_*.py"
       - name: Levantar aplicaciones aisladas
         run: docker compose up -d --build --wait --wait-timeout 90
       - name: Probar la web y la comunicación entre servicios
