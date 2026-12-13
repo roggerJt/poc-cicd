@@ -45,9 +45,15 @@ midió esa ventana:
 
 | Conmutación (13-12-2026, UTC) | Muestreo | Solicitudes fallidas | Ventana estimada |
 |---|---|---|---|
-| 02:22, blue → green, comprobación de salud cada 5 s | cada 2 s | 3 (404) | 5–9 s |
-| 02:38, green → blue, `--start-interval=1s` | cada 1 s | 1 (404) | ≤ 2,5 s |
-| 02:43, blue → green, `--start-interval=1s` | cada 1 s | 2 (502 y 404) | ≤ 2,5 s |
+| 02:22, blue → green, comprobación de salud cada 5 s | cada 2 s | 3 (404) | 6,7 s |
+| 02:29 y 02:30, ensayo E10 y reversión, cada 5 s | cada 2 s | 2 + 2 (404) | 4,5 s cada una |
+| 02:38, green → blue, `--start-interval=1s` | cada 1 s | 1 (404) | 1,3 s |
+| 02:43, blue → green, `--start-interval=1s` | cada 1 s | 2 (502 y 404) | 2,5 s |
+| 03:00, green → blue, `--start-interval=1s` | cada 1 s | 2 (404) | 2,5 s |
+
+La ventana se mide desde el primer fallo hasta la primera respuesta correcta y está acotada por
+el intervalo de muestreo. Disponibilidad total: 99,25 % (1194 solicitudes cada 2 s, 9 fallidas)
+y 99,70 % (1661 solicitudes cada 1 s, 5 fallidas).
 
 La comprobación de salud de `entrada` se repite cada segundo durante el arranque. Para
 eliminar la ventana habría que mantener dos réplicas de `entrada` o recargar su configuración
