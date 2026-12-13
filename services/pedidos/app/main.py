@@ -72,7 +72,7 @@ def listar_pedidos() -> list[dict]:
 def crear_pedido(pedido: PedidoIn, clientes: ClientesClient = Depends(get_clientes_client)) -> dict:
     try:
         if not clientes.existe(pedido.cliente_id):
-            raise HTTPException(status_code=422, detail="el cliente no existe")
+            raise HTTPException(status_code=404, detail="el cliente no existe")
     except ClientesNoDisponible as exc:
         raise HTTPException(status_code=503, detail="servicio de clientes no disponible") from exc
     with db.connect() as conn:
